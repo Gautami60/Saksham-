@@ -1,0 +1,35 @@
+:root {
+  /* Core Surfaces */
+  --bg-canvas: #080b08;
+  --bg-primary: #101510;
+  --bg-secondary: #171e17;
+  --bg-elevated: #1d251d;
+  --bg-glass: rgba(16, 21, 16, 0.78);
+
+  /* Tactical & Welfare Accents */
+  --olive-core: #65744a;
+  --tactical-green: #8b9b62;
+  --signal-green: #b4d477;
+  --khaki-muted: #c2b99b;
+
+  /* Text Hierarchy */
+  --text-primary: #f1f2e9;
+  --text-secondary: #92998b;
+  --text-muted: #687062;
+
+  /* Borders & Hairlines */
+  --border-subtle: rgba(180, 195, 155, 0.16);
+  --border-active: rgba(180, 212, 119, 0.42);
+
+  /* Semantic Status */
+  --status-nominal: #8b9b62;
+  --status-signal: #b4d477;
+  --status-amber: #d69b48;
+  --status-critical: #d76b57;
+
+  /* Typography */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+

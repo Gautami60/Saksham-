@@ -1,0 +1,403 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardCheck,
+  DatabaseZap,
+  EyeOff,
+  Filter,
+  ShieldAlert,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import {
+  DataCompletenessChart,
+  DutyRestPatternChart,
+  FatigueDistributionChart,
+  InterventionOutcomeChart,
+  OperationalWorkloadChart,
+  RecoveryTrajectoryChart,
+} from "@/components/charts/DashboardCharts";
+import { useSakshamSession } from "@/hooks/useSakshamSession";
+import {
+  COHORT_PSYCHOSOCIAL_HEATMAP,
+  DATA_SOURCES,
+  OPERATIONAL_LOAD_TREND,
+  RECOVERY_DEBT_NOTICE,
+  RECOVERY_TRAJECTORY_SERIES,
+  SYNTHETIC_DISCLAIMER,
+} from "@/lib/syntheticData";
+import { cn, getWelfareStateBadgeClass } from "@/lib/utils";
+
+export function CommandDashboardView() {
+  const { role, personnel, cases } = useSakshamSession();
+  const [timeRange, setTimeRange] = useState<"7D" | "30D" | "90D">("30D");
+  const [selectedCohort, setSelectedCohort] = useState<string>("ALL");
+
+  const isCommander = role === "commander";
+  const pendingReviewCount = cases.filter((c) => c.status === "Pending Human Review").length;
+
+  const filteredTrend = useMemo(() => {
+    const sliceCount = timeRange === "7D" ? 4 : timeRange === "30D" ? 6 : 8;
+    const multiplier = selectedCohort === "Sector North — Coy B" ? 1.08 : selectedCohort === "Sector Central — Coy A" ? 0.9 : 1;
+    return OPERATIONAL_LOAD_TREND.slice(-sliceCount).map((pt) => ({
+      ...pt,
+      nightDutyHrs: Math.round(pt.nightDutyHrs * multiplier),
+      dayDutyHrs: Math.round(pt.dayDutyHrs * multiplier),
+    }));
+  }, [selectedCohort, timeRange]);
+
+  const fatigueDistribution = [
+    { state: "Baseline", count: 58, color: "#8B9B62" },
+    { state: "Watch", count: 26, color: "#C2B99B" },
+    { state: "Elevated", count: 12, color: "#D69B48" },
+    { state: "Priority Review", count: 4, color: "#D76B57" },
+  ];
+
+  const overviewCards = [
+    {
+      title: "Personnel Coverage",
+      value: "199",
+      sub: "5 cohorts · Synthetic sample",
+      icon: Users,
+      accent: "text-[#B4D477]",
+    },
+    {
+      title: "Operational Load Overview",
+      value: "53.8 hrs/wk",
+      sub: "Avg shift + night watch load",
+      icon: Activity,
+      accent: "text-[#C2B99B]",
+    },
+    {
+      title: "Elevated Fatigue Patterns",
+      value: "16%",
+      sub: "Elevated + Priority states",
+      icon: ShieldAlert,
+      accent: "text-[#D69B48]",
+    },
+    {
+      title: "Recovery Trend",
+      value: "Improving",
+      sub: "Post-rotation rest +0.7h avg",
+      icon: TrendingUp,
+      accent: "text-[#B4D477]",
+    },
+    {
+      title: "Pending Human Reviews",
+      value: isCommander ? "Redacted" : String(pendingReviewCount),
+      sub: isCommander ? "Welfare Officer scope only" : "Awaiting human decision",
+      icon: ClipboardCheck,
+      accent: isCommander ? "text-[#92998B]" : "text-[#D69B48]",
+    },
+    {
+      title: "Intervention Follow-ups",
+      value: "7 Active",
+      sub: "Levels 1–3 scheduled checks",
+      icon: CheckCircle2,
+      accent: "text-[#B4D477]",
+    },
+    {
+      title: "Data Quality Status",
+      value: "89.3%",
+      sub: "4/5 core feeds nominal",
+      icon: DatabaseZap,
+      accent: "text-[#8B9B62]",
+    },
+    {
+      title: "Organizational Risk Trends",
+      value: "2 Hotspots",
+      sub: "Night-duty density (n ≥ 15)",
+      icon: Filter,
+      accent: "text-[#D69B48]",
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Synthetic & Privacy Boundary Banner */}
+      <div className="panel-elevated rounded-xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 border border-[rgba(180,212,119,0.24)]">
+        <div className="flex items-center gap-2.5 text-xs">
+          <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#101510] text-[#B4D477] border border-[rgba(180,212,119,0.3)]">
+            SYNTHETIC DEMONSTRATION
+          </span>
+          <span className="text-[#F1F2E9]/90">{SYNTHETIC_DISCLAIMER}</span>
+        </div>
+        {isCommander && (
+          <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#B4D477]">
+            <EyeOff className="w-3.5 h-3.5" />
+            <span>COMMAND PRIVACY FIREWALL: INDIVIDUAL SCORES HIDDEN</span>
+          </div>
+        )}
+      </div>
+
+      {/* Header + Global Dashboard Filters */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#F1F2E9]">
+            {isCommander ? "Leadership Organizational Command View" : "Welfare Intelligence Command Dashboard"}
+          </h1>
+          <p className="text-xs sm:text-sm text-[#92998B] mt-1">
+            {isCommander
+              ? "Aggregated cohort workload, recovery gaps, and psychosocial patterns (minimum n ≥ 15 safeguard)."
+              : "Unified operational workload, explainable fatigue trajectories, and pending human review queues."}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={selectedCohort}
+            onChange={(e) => setSelectedCohort(e.target.value)}
+            aria-label="Filter cohort"
+            className="px-3 py-1.5 rounded-lg bg-[#101510] border border-[rgba(180,195,155,0.2)] text-xs font-mono text-[#F1F2E9] focus:outline-none focus:border-[#B4D477]"
+          >
+            <option value="ALL">All Cohorts (Synthetic)</option>
+            <option value="Sector North — Coy B">Sector North — Coy B</option>
+            <option value="High-Altitude Det-04">High-Altitude Det-04</option>
+            <option value="Sector Central — Coy A">Sector Central — Coy A</option>
+          </select>
+
+          <div className="inline-flex rounded-lg bg-[#101510] p-0.5 border border-[rgba(180,195,155,0.2)]">
+            {(["7D", "30D", "90D"] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setTimeRange(r)}
+                className={cn(
+                  "px-2.5 py-1 rounded-md font-mono text-[11px] transition-colors cursor-pointer",
+                  timeRange === r ? "bg-[#65744A] text-[#080B08] font-medium" : "text-[#92998B] hover:text-[#F1F2E9]"
+                )}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 8 Overview Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {overviewCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div key={card.title} className="panel-surface rounded-xl p-4 hover:border-[rgba(180,212,119,0.3)] transition-colors">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#92998B]">{card.title}</span>
+                <Icon className={cn("w-4 h-4", card.accent)} />
+              </div>
+              <div className={cn("font-display text-2xl font-semibold mt-2", card.accent)}>{card.value}</div>
+              <div className="text-[11px] text-[#92998B] mt-1">{card.sub}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Main Charts Row 1 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 panel-surface rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-base font-semibold">Operational Workload Trend</h2>
+              <p className="text-xs text-[#92998B]">Day duty, night watch hours &amp; rest opportunity ({timeRange})</p>
+            </div>
+            <Link href="/modules/operational-load" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+              Open Module →
+            </Link>
+          </div>
+          <OperationalWorkloadChart data={filteredTrend} />
+        </div>
+
+        <div className="lg:col-span-5 panel-surface rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-base font-semibold">Fatigue-State Distribution</h2>
+              <p className="text-xs text-[#92998B]">Categorical states (no single universal stress score)</p>
+            </div>
+            <Link href="/modules/fatigue-risk" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+              Open Module →
+            </Link>
+          </div>
+          <FatigueDistributionChart counts={fatigueDistribution} />
+        </div>
+      </div>
+
+      {/* Main Charts Row 2 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-base font-semibold">Recovery Trajectory &amp; Debt Index</h2>
+              <p className="text-[11px] text-[#C2B99B]">{RECOVERY_DEBT_NOTICE}</p>
+            </div>
+            <Link href="/modules/recovery-trajectory" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+              Details →
+            </Link>
+          </div>
+          <RecoveryTrajectoryChart data={RECOVERY_TRAJECTORY_SERIES} />
+        </div>
+
+        <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
+          <div>
+            <h2 className="font-display text-base font-semibold">Duty &amp; Rest Pattern Comparison</h2>
+            <p className="text-xs text-[#92998B]">Weekly shift allocation vs uninterrupted recovery blocks</p>
+          </div>
+          <DutyRestPatternChart data={filteredTrend} />
+        </div>
+      </div>
+
+      {/* Cohort Psychosocial-Risk Heatmap (Privacy Safe) */}
+      <div className="panel-surface rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-semibold">Cohort-Level Psychosocial-Risk Heatmap</h2>
+            <p className="text-xs text-[#92998B]">
+              Aggregated organizational indicators across cohorts with n ≥ 15 re-identification threshold.
+            </p>
+          </div>
+          <Link href="/modules/organizational-risk" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+            Full Cohort Intelligence →
+          </Link>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-[rgba(180,195,155,0.16)] font-mono text-[10px] uppercase text-[#92998B]">
+                <th className="py-2.5 pr-4">Unit / Cohort</th>
+                <th className="py-2.5 px-3">Cohort Size</th>
+                <th className="py-2.5 px-3">Night-Duty Density</th>
+                <th className="py-2.5 px-3">Recovery Gap</th>
+                <th className="py-2.5 px-3">Workload Pressure</th>
+                <th className="py-2.5 px-3">Training Strain</th>
+                <th className="py-2.5 pl-3">Intervention Adoption</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[rgba(180,195,155,0.1)]">
+              {COHORT_PSYCHOSOCIAL_HEATMAP.map((row) => (
+                <tr key={row.cohortId} className="hover:bg-[#171E17]/70">
+                  <td className="py-3 pr-4 font-medium text-[#F1F2E9]">{row.cohortName}</td>
+                  <td className="py-3 px-3 font-mono text-[#C2B99B]">n = {row.sampleSize}</td>
+                  <td className="py-3 px-3">
+                    <span
+                      className={cn(
+                        "font-mono text-[10px] px-2 py-0.5 rounded border",
+                        row.nightDutyConcentration === "High"
+                          ? "bg-[#D76B57]/15 text-[#D76B57] border-[#D76B57]/40"
+                          : row.nightDutyConcentration === "Elevated"
+                            ? "bg-[#D69B48]/15 text-[#D69B48] border-[#D69B48]/40"
+                            : "bg-[#8B9B62]/15 text-[#B4D477] border-[#8B9B62]/40"
+                      )}
+                    >
+                      {row.nightDutyConcentration}
+                    </span>
+                  </td>
+                  <td className="py-3 px-3 font-mono text-[#F1F2E9]">{row.recoveryGapScore}/100</td>
+                  <td className="py-3 px-3 font-mono text-[#C2B99B]">{row.workloadPressure}</td>
+                  <td className="py-3 px-3 font-mono text-[#92998B]">{row.trainingCycleStrain}</td>
+                  <td className="py-3 pl-3 font-mono text-[#B4D477]">{row.interventionAdoptionPct}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Main Charts Row 3: Intervention Outcomes & Data Completeness */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-base font-semibold">Intervention Outcome Trends</h2>
+              <p className="text-xs text-[#92998B]">Levels 0–4 pathway adoption vs post-action recovery gains</p>
+            </div>
+            <Link href="/modules/intervention-intelligence" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+              5-Level Matrix →
+            </Link>
+          </div>
+          <InterventionOutcomeChart />
+        </div>
+
+        <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-base font-semibold">Data Completeness by Source</h2>
+              <p className="text-xs text-[#92998B]">Signal quality &amp; optional P1 wearable separation</p>
+            </div>
+            <Link href="/modules/data-quality" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+              Quality Monitor →
+            </Link>
+          </div>
+          <DataCompletenessChart sources={DATA_SOURCES} />
+        </div>
+      </div>
+
+      {/* Role-Specific Bottom Workspace Panel */}
+      {!isCommander ? (
+        <div className="panel-surface rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-base font-semibold">Authorized Welfare Review Queue</h2>
+              <p className="text-xs text-[#92998B]">
+                AI recommends; an authorized Welfare Officer reviews evidence and records the final decision.
+              </p>
+            </div>
+            <Link
+              href="/modules/human-review"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#65744A] text-[#080B08] text-xs font-medium"
+            >
+              Open Case Workspace
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {personnel.slice(0, 3).map((p) => (
+              <Link
+                key={p.pseudonymId}
+                href={`/modules/personnel-profile?id=${encodeURIComponent(p.pseudonymId)}`}
+                className="bg-[#171E17] hover:bg-[#1D251D] rounded-lg p-4 border border-[rgba(180,195,155,0.14)] space-y-2 transition-colors"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs text-[#F1F2E9]">{p.pseudonymId}</span>
+                  <span
+                    className={cn(
+                      "font-mono text-[10px] px-2 py-0.5 rounded border",
+                      getWelfareStateBadgeClass(p.welfareOutput.currentState)
+                    )}
+                  >
+                    {p.welfareOutput.currentState}
+                  </span>
+                </div>
+                <div className="text-xs text-[#92998B]">{p.unitCohort}</div>
+                <div className="font-mono text-[10px] text-[#C2B99B]">
+                  Completeness: {p.welfareOutput.evidenceCompleteness}% · {p.welfareOutput.humanReviewStatus}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="panel-surface rounded-xl p-5 flex items-center justify-between gap-4 border border-[rgba(180,212,119,0.24)]">
+          <div className="space-y-1">
+            <div className="font-mono text-xs text-[#B4D477] uppercase">Aggregate Leadership Policy Active</div>
+            <p className="text-xs sm:text-sm text-[#92998B]">
+              Individual personnel profiles, voluntary wellness entries, and case notes are masked for the Commander role
+              to preserve personnel trust and prevent punitive misuse.
+            </p>
+          </div>
+          <Link
+            href="/modules/organizational-risk"
+            className="shrink-0 px-4 py-2 rounded-lg bg-[#1D251D] border border-[#B4D477]/40 text-xs font-mono text-[#F1F2E9]"
+          >
+            Inspect Cohort Risk
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+

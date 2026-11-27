@@ -1,0 +1,6 @@
+{
+  "/page": "app/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/mobile/page": "app/mobile/page.js",
+  "/modules/[slug]/page": "app/modules/[slug]/page.js"
+}
