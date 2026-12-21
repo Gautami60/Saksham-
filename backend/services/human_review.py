@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
-from backend.shared.store import HUMAN_REVIEW_STORE, record_audit_event
+from shared.store import HUMAN_REVIEW_STORE, record_audit_event
 
 router = APIRouter()
 

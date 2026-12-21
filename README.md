@@ -15,18 +15,25 @@ SAKSHAM is an AI-assisted, privacy-preserving personnel welfare intelligence pla
 
 ## Running Locally
 
-### 1. Frontend (Next.js)
+### Option A: Vercel Services (Recommended)
+Runs both the `app` (Next.js) and `backend` (FastAPI) services together on one domain with the `BACKEND_URL` binding injected:
 ```bash
-npm install
-npm run dev
+vercel dev
 ```
-Open `http://localhost:3000`.
 
-### 2. Backend API Gateway (FastAPI)
+### Option B: Standalone Processes
+1. **Backend API Gateway (FastAPI):**
 ```bash
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 Health check: `http://127.0.0.1:8000/api/v1/health`.
+
+2. **Frontend (Next.js):**
+```bash
+npm install
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000/api/v1 npm run dev
+```
+Open `http://localhost:3000`.
 
 ## Non-Negotiable Privacy & Safety Boundaries
 - Synthetic demonstration data only; non-diagnostic decision support.

@@ -1,7 +1,7 @@
 """Service 1: Identity & Access Service (RBAC / ABAC / Session)."""
 
 from fastapi import APIRouter
-from backend.shared.store import IDENTITY_ROLES
+from shared.store import IDENTITY_ROLES
 
 router = APIRouter()
 

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-from backend.shared.store import NOTIFICATIONS_STORE, WELLNESS_STORE, record_audit_event
+from shared.store import NOTIFICATIONS_STORE, WELLNESS_STORE, record_audit_event
 
 router = APIRouter()
 

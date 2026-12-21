@@ -1,21 +1,29 @@
 """SAKSHAM API Gateway — Unified REST ingress for modular domain services."""
 
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+import os
+import sys
+from pathlib import Path
 import uuid
 
-from backend.services.identity_access import router as identity_router
-from backend.services.personnel import router as personnel_router
-from backend.services.operational_data import router as operational_router
-from backend.services.wellness import router as wellness_router
-from backend.services.analytics_features import router as analytics_router
-from backend.services.intelligence_inference import router as intelligence_router
-from backend.services.intervention import router as intervention_router
-from backend.services.human_review import router as human_review_router
-from backend.services.organizational_intel import router as organizational_router
-from backend.services.governance_audit import router as governance_router
-from backend.services.notifications import router as notifications_router
-from backend.services.device_integration import router as device_router
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+_BACKEND_DIR = str(Path(__file__).resolve().parent)
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
+
+from services.identity_access import router as identity_router
+from services.personnel import router as personnel_router
+from services.operational_data import router as operational_router
+from services.wellness import router as wellness_router
+from services.analytics_features import router as analytics_router
+from services.intelligence_inference import router as intelligence_router
+from services.intervention import router as intervention_router
+from services.human_review import router as human_review_router
+from services.organizational_intel import router as organizational_router
+from services.governance_audit import router as governance_router
+from services.notifications import router as notifications_router
+from services.device_integration import router as device_router
 
 app = FastAPI(
     title="SAKSHAM — Personnel Resilience & Welfare Intelligence Gateway",
@@ -26,9 +34,17 @@ app = FastAPI(
     ),
 )
 
+_allowed_origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+for _env_url in (os.getenv("VERCEL_URL"), os.getenv("VERCEL_BRANCH_URL")):
+    if _env_url:
+        _allowed_origins.append(f"https://{_env_url}")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -1,7 +1,7 @@
 """Service 9: Organizational Intelligence Service (Privacy-threshold cohort aggregation)."""
 
 from fastapi import APIRouter
-from backend.shared.store import COHORT_HEATMAP_STORE
+from shared.store import COHORT_HEATMAP_STORE
 
 router = APIRouter()
 MIN_COHORT_AGGREGATION_SIZE = 15

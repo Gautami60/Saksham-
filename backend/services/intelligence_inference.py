@@ -1,7 +1,7 @@
 """Service 6: Intelligence & Model Inference Service (Explainable risk fusion & model registry)."""
 
 from fastapi import APIRouter
-from backend.shared.store import MODEL_REGISTRY_STORE, PERSONNEL_STORE
+from shared.store import MODEL_REGISTRY_STORE, PERSONNEL_STORE
 
 router = APIRouter()
 

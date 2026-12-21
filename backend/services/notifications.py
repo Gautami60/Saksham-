@@ -1,7 +1,7 @@
 """Service 11: Notification Service (Authorized alerts & follow-ups)."""
 
 from fastapi import APIRouter
-from backend.shared.store import NOTIFICATIONS_STORE
+from shared.store import NOTIFICATIONS_STORE
 
 router = APIRouter()
 

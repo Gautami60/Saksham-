@@ -1,7 +1,7 @@
 """Service 2: Personnel Service (Pseudonymous profiles & ABAC enforcement)."""
 
 from fastapi import APIRouter, Header, HTTPException, Query
-from backend.shared.store import IDENTITY_ROLES, PERSONNEL_STORE, record_audit_event
+from shared.store import IDENTITY_ROLES, PERSONNEL_STORE, record_audit_event
 
 router = APIRouter()
 

@@ -29,13 +29,25 @@ import {
   WEARABLE_SIGNALS,
 } from "@/lib/syntheticData";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000/api/v1";
+function resolveApiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+
+  if (typeof window === "undefined") {
+    const internalServiceUrl =
+      process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
+    const originBase = internalServiceUrl.replace(/\/api\/v1\/?$/, "");
+    return new URL(`/api/v1${normalizedPath}`, originBase).toString();
+  }
+
+  const clientBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1").replace(/\/$/, "");
+  return `${clientBase}${normalizedPath}`;
+}
 
 async function tryFetch<T>(path: string, options?: RequestInit, fallback?: T): Promise<{ data: T; live: boolean }> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 1600);
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetch(resolveApiUrl(path), {
       ...options,
       headers: {
         "Content-Type": "application/json",

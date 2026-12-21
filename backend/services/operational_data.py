@@ -1,7 +1,7 @@
 """Service 3: Operational Data Service (HRMS, duty, deployment, training)."""
 
 from fastapi import APIRouter
-from backend.shared.store import DATA_SOURCES_STORE, OPERATIONAL_LOAD_TREND
+from shared.store import DATA_SOURCES_STORE, OPERATIONAL_LOAD_TREND
 
 router = APIRouter()
 
