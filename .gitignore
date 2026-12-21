@@ -1,1 +1,13 @@
-node_modules
+# Next.js generated files
+.next/
+out/
+
+# Dependencies
+node_modules/
+
+# Vercel
+.vercel/
+
+# Environment files
+.env*
+!.env.example
