@@ -1,73 +1,106 @@
-"""SAKSHAM API Gateway — Unified REST ingress for modular domain services."""
+"""SAKSHAM API Gateway — Modular monolith FastAPI application."""
 
-import os
+from __future__ import annotations
+
+import logging
 import sys
-from pathlib import Path
 import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 _BACKEND_DIR = str(Path(__file__).resolve().parent)
 if _BACKEND_DIR not in sys.path:
     sys.path.insert(0, _BACKEND_DIR)
 
-from services.identity_access import router as identity_router
-from services.personnel import router as personnel_router
-from services.operational_data import router as operational_router
-from services.wellness import router as wellness_router
+from config import get_settings, validate_runtime_settings
+from db.session import check_database_ready, dispose_engine
 from services.analytics_features import router as analytics_router
+from services.device_integration import router as device_router
+from services.governance_audit import router as governance_router
+from services.human_review import router as human_review_router
+from services.identity_access import router as identity_router
 from services.intelligence_inference import router as intelligence_router
 from services.intervention import router as intervention_router
-from services.human_review import router as human_review_router
-from services.organizational_intel import router as organizational_router
-from services.governance_audit import router as governance_router
 from services.notifications import router as notifications_router
-from services.device_integration import router as device_router
+from services.operational_data import router as operational_router
+from services.organizational_intel import router as organizational_router
+from services.personnel import router as personnel_router
+from services.wellness import router as wellness_router
+
+logger = logging.getLogger("saksham.gateway")
+settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    validate_runtime_settings(settings)
+    yield
+    dispose_engine()
+
 
 app = FastAPI(
     title="SAKSHAM — Personnel Resilience & Welfare Intelligence Gateway",
-    version="1.0.0",
-    description=(
-        "Modular microservices API Gateway for SAKSHAM. Enforces ABAC privacy "
-        "boundaries, pseudonymization, and human-in-the-loop review workflows."
-    ),
+    version="2.0.0",
+    lifespan=lifespan,
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
 )
-
-_allowed_origins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-]
-for _env_url in (os.getenv("VERCEL_URL"), os.getenv("VERCEL_BRANCH_URL")):
-    if _env_url:
-        _allowed_origins.append(f"https://{_env_url}")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=_allowed_origins,
+    allow_origins=settings.cors_allow_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-CSRF-Token", "X-Correlation-ID"],
 )
 
 
 @app.middleware("http")
-async def attach_gateway_correlation_headers(request: Request, call_next):
-    request_id = request.headers.get("X-Correlation-ID", str(uuid.uuid4()))
+async def attach_security_and_correlation_headers(request: Request, call_next):
+    request_id = request.headers.get("X-Correlation-ID", str(uuid.uuid4()))[:64]
+    request.state.correlation_id = request_id
     response = await call_next(request)
     response.headers["X-Correlation-ID"] = request_id
-    response.headers["X-Saksham-Privacy-Mode"] = "ABAC-Enforced-Synthetic"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if settings.cookie_secure:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
+
+
+@app.exception_handler(Exception)
+async def safe_unhandled_exception_handler(request: Request, exc: Exception):
+    correlation_id = getattr(request.state, "correlation_id", str(uuid.uuid4()))
+    # Log only exception class + correlation ID — never request bodies or credentials
+    logger.error("Unhandled error [%s] %s %s: %s", correlation_id, request.method, request.url.path, type(exc).__name__)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal server error.", "correlationId": correlation_id},
+    )
 
 
 @app.get("/api/v1/health")
 def gateway_health():
     return {
         "status": "healthy",
-        "architecture": "modular-microservices-gateway",
+        "architecture": "modular-monolith",
         "mounted_services": 12,
-        "synthetic_demo_mode": True,
     }
+
+
+@app.get("/api/v1/health/ready")
+def gateway_readiness():
+    if not check_database_ready():
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "unavailable", "database": "unreachable"},
+        )
+    return {"status": "ready", "database": "reachable"}
 
 
 app.include_router(identity_router, prefix="/api/v1/identity", tags=["Identity & Access"])
@@ -82,4 +115,3 @@ app.include_router(organizational_router, prefix="/api/v1/organizational", tags=
 app.include_router(governance_router, prefix="/api/v1/governance", tags=["Governance & Audit"])
 app.include_router(notifications_router, prefix="/api/v1/notifications", tags=["Notifications"])
 app.include_router(device_router, prefix="/api/v1/devices", tags=["Device Integration (P1)"])
-

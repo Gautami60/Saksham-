@@ -263,15 +263,131 @@ export function OrganizationalRiskModule() {
   );
 }
 
+import { sakshamApi } from "@/services/apiClient";
+
 export function InterventionIntelligenceModule() {
+  const { role, cases, refreshAuthorizedData } = useSakshamSession();
   const [levelFilter, setLevelFilter] = useState<number | "ALL">("ALL");
+  const [interventions, setInterventions] = useState<Array<Record<string, unknown>>>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [caseCode, setCaseCode] = useState(cases[0]?.caseId || "");
+  const [category, setCategory] = useState("Duty and Workload Adjustment");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [reason, setReason] = useState("");
+  const [targetDate, setTargetDate] = useState("2026-12-15");
+
+  const [outcomeCode, setOutcomeCode] = useState<string | null>(null);
+  const [outcomeClass, setOutcomeClass] = useState("Inconclusive");
+  const [assessment, setAssessment] = useState("");
+
+  const canManage = role === "welfare_officer" || role === "clinical_professional";
   const items = INTERVENTION_CATALOGUE.filter((i) => levelFilter === "ALL" || i.level === levelFilter);
+
+  const loadInterventions = async () => {
+    if (!canManage) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const rows = await sakshamApi.fetchInterventions();
+      setInterventions(rows);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load interventions.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    void loadInterventions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canManage]);
+
+  React.useEffect(() => {
+    if (!caseCode && cases[0]?.caseId) setCaseCode(cases[0].caseId);
+  }, [caseCode, cases]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!caseCode || !title.trim() || !description.trim() || !reason.trim()) {
+      setError("All required intervention fields must be provided.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const created = await sakshamApi.createIntervention({
+        caseCode,
+        category,
+        title: title.trim(),
+        description: description.trim(),
+        reasonForRecommendation: reason.trim(),
+        targetFollowUpDate: targetDate,
+        supportingEvidence: [caseCode],
+      });
+      setFeedback(`Intervention ${String(created.interventionCode)} submitted as Pending Approval.`);
+      setTitle("");
+      setDescription("");
+      setReason("");
+      await loadInterventions();
+      await refreshAuthorizedData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create intervention.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleApprove = async (code: string) => {
+    setSubmitting(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      await sakshamApi.approveIntervention(code);
+      setFeedback(`Intervention ${code} approved and initiated.`);
+      await loadInterventions();
+      await refreshAuthorizedData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Approval failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleMeasureOutcome = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!outcomeCode || !assessment.trim()) return;
+    setSubmitting(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const res = await sakshamApi.measureInterventionOutcome(outcomeCode, {
+        outcomeClassification: outcomeClass,
+        reviewerAssessment: assessment.trim(),
+        actualCompletionDate: new Date().toISOString().slice(0, 10),
+      });
+      setFeedback(`Outcome recorded (${String(res.measurementCode)}: ${String(res.outcomeClassification)}).`);
+      setOutcomeCode(null);
+      setAssessment("");
+      await loadInterventions();
+      await refreshAuthorizedData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to record outcome measurement.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <ModuleFrame
       slug="intervention-intelligence"
-      title="Intervention Intelligence (5-Level Hierarchy)"
-      explanation="Approved policy-bounded intervention catalogue spanning Level 0 (Self-Management) through Level 4 (Deterministic Safety Pathway)."
+      title="Intervention Intelligence & Lifecycle Management"
+      explanation="Policy-bounded 5-level intervention catalogue paired with live PostgreSQL-backed recommendations, human approval, and before/after outcome measurement."
       filtersSlot={
         <div className="flex flex-wrap gap-1.5">
           <button
@@ -300,37 +416,220 @@ export function InterventionIntelligenceModule() {
         </div>
       }
     >
-      <div className="space-y-3">
-        {items.map((item) => (
-          <div key={item.id} className="panel-surface rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2 max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    "font-mono text-[10px] px-2 py-0.5 rounded border",
-                    item.level === 4
-                      ? "bg-[#D76B57]/15 text-[#D76B57] border-[#D76B57]/40"
-                      : item.level >= 2
-                        ? "bg-[#D69B48]/15 text-[#D69B48] border-[#D69B48]/40"
-                        : "bg-[#8B9B62]/15 text-[#B4D477] border-[#8B9B62]/40"
-                  )}
-                >
-                  LEVEL {item.level} · {item.levelName.toUpperCase()}
-                </span>
-                <span className="font-mono text-[10px] text-[#92998B]">{item.applicablePolicy}</span>
-              </div>
-              <h3 className="font-display text-lg font-semibold text-[#F1F2E9]">{item.title}</h3>
-              <p className="text-xs sm:text-sm text-[#92998B]">{item.description}</p>
-              <div className="text-[11px] text-[#C2B99B]">Eligibility: {item.eligibilityConstraint}</div>
-            </div>
+      <div className="space-y-5">
+        {error && (
+          <div className="rounded-lg p-3 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57]">
+            {error}
+          </div>
+        )}
+        {feedback && (
+          <div className="rounded-lg p-3 bg-[#1D251D] border border-[#B4D477]/45 text-xs text-[#F1F2E9]">
+            {feedback}
+          </div>
+        )}
 
-            <div className="shrink-0 bg-[#171E17] rounded-lg p-3.5 border border-[rgba(180,195,155,0.14)] min-w-[220px] space-y-1 text-xs">
-              <div className="font-mono text-[10px] text-[#92998B]">DECISION OWNER</div>
-              <div className="font-medium text-[#F1F2E9]">{item.authorizedOwner}</div>
-              <div className="font-mono text-[10px] text-[#B4D477] pt-1">Duration: {item.typicalDuration}</div>
+        {canManage && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <form onSubmit={handleCreate} className="lg:col-span-5 panel-surface rounded-xl p-4 space-y-3 text-xs">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#B4D477]">
+                Propose Intervention (Requires Human Approval)
+              </div>
+              <select
+                value={caseCode}
+                onChange={(e) => setCaseCode(e.target.value)}
+                aria-label="Review case"
+                className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] px-3 py-2 text-xs text-[#F1F2E9]"
+              >
+                {cases.length === 0 ? (
+                  <option value="">No assigned review cases</option>
+                ) : (
+                  cases.map((c) => (
+                    <option key={c.caseId} value={c.caseId}>
+                      {c.caseId} — {c.pseudonymId} ({c.status})
+                    </option>
+                  ))
+                )}
+              </select>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                aria-label="Intervention category"
+                className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] px-3 py-2 text-xs text-[#F1F2E9]"
+              >
+                <option value="Duty and Workload Adjustment">Duty and Workload Adjustment</option>
+                <option value="Rest and Recovery Opportunity">Rest and Recovery Opportunity</option>
+                <option value="Training Workload Review">Training Workload Review</option>
+                <option value="Welfare Officer Follow-up">Welfare Officer Follow-up</option>
+                <option value="Voluntary Support Referral">Voluntary Support Referral</option>
+                <option value="Authorized Professional Referral">Authorized Professional Referral</option>
+              </select>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Intervention title"
+                className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] px-3 py-2 text-xs text-[#F1F2E9]"
+              />
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Description of proposed adjustment or referral"
+                className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] p-2.5 text-xs text-[#F1F2E9]"
+              />
+              <textarea
+                rows={2}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Reason for recommendation"
+                className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] p-2.5 text-xs text-[#F1F2E9]"
+              />
+              <input
+                type="date"
+                value={targetDate}
+                onChange={(e) => setTargetDate(e.target.value)}
+                className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] px-3 py-2 text-xs text-[#F1F2E9]"
+              />
+              <button
+                type="submit"
+                disabled={submitting || !caseCode}
+                className="w-full py-2 rounded-lg bg-[#B4D477] hover:bg-[#c5e28d] disabled:opacity-50 text-[#080B08] font-medium cursor-pointer"
+              >
+                {submitting ? "Submitting..." : "Submit for Human Approval"}
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 panel-surface rounded-xl p-4 space-y-3 text-xs">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-[#B4D477]">
+                Assigned Live Interventions ({interventions.length})
+              </div>
+              {loading ? (
+                <div className="text-[#92998B]">Loading interventions...</div>
+              ) : interventions.length === 0 ? (
+                <div className="text-[#92998B]">No interventions recorded for your account yet.</div>
+              ) : (
+                <div className="space-y-2.5 max-h-96 overflow-y-auto">
+                  {interventions.map((row) => {
+                    const code = String(row.interventionCode);
+                    const approvalStatus = String(row.approvalStatus);
+                    return (
+                      <div key={code} className="bg-[#171E17] rounded-lg p-3.5 border border-[rgba(180,195,155,0.14)] space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                          <span className="text-[#B4D477]">
+                            {code} · Case {String(row.caseCode)}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#101510] text-[#C2B99B]">
+                            {approvalStatus} · Outcome: {String(row.outcomeStatus)}
+                          </span>
+                        </div>
+                        <div className="font-medium text-[#F1F2E9]">{String(row.title)}</div>
+                        <div className="text-[#92998B]">{String(row.description)}</div>
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {approvalStatus === "Pending Approval" && (
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => void handleApprove(code)}
+                              className="px-3 py-1.5 rounded bg-[#B4D477] text-[#080B08] font-medium cursor-pointer disabled:opacity-50"
+                            >
+                              Approve &amp; Initiate
+                            </button>
+                          )}
+                          {(approvalStatus === "Active" || approvalStatus === "Completed") && (
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => setOutcomeCode(code)}
+                              className="px-3 py-1.5 rounded bg-[#1D251D] border border-[#B4D477]/40 text-[#B4D477] cursor-pointer"
+                            >
+                              Measure Outcome
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {outcomeCode && (
+                <form onSubmit={handleMeasureOutcome} className="bg-[#101510] rounded-lg p-3 border border-[rgba(180,212,119,0.28)] space-y-2">
+                  <div className="font-mono text-[10px] text-[#B4D477]">
+                    Record Outcome for {outcomeCode} (Non-Causal Observation)
+                  </div>
+                  <select
+                    value={outcomeClass}
+                    onChange={(e) => setOutcomeClass(e.target.value)}
+                    aria-label="Outcome classification"
+                    className="w-full rounded bg-[#171E17] border border-[rgba(180,195,155,0.2)] px-2.5 py-1.5 text-xs text-[#F1F2E9]"
+                  >
+                    <option value="Improved">Improved</option>
+                    <option value="No Significant Change">No Significant Change</option>
+                    <option value="Deteriorated">Deteriorated</option>
+                    <option value="Inconclusive">Inconclusive</option>
+                    <option value="Not Measured">Not Measured</option>
+                  </select>
+                  <textarea
+                    rows={2}
+                    value={assessment}
+                    onChange={(e) => setAssessment(e.target.value)}
+                    placeholder="Reviewer assessment (observed change only; do not claim causality)"
+                    className="w-full rounded bg-[#171E17] border border-[rgba(180,195,155,0.2)] p-2 text-xs text-[#F1F2E9]"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={submitting || !assessment.trim()}
+                      className="px-3 py-1.5 rounded bg-[#B4D477] text-[#080B08] font-medium cursor-pointer disabled:opacity-50"
+                    >
+                      Save Outcome
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOutcomeCode(null)}
+                      className="px-3 py-1.5 rounded bg-[#171E17] text-[#92998B] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
-        ))}
+        )}
+
+        <div className="space-y-3">
+          {items.map((item) => (
+            <div key={item.id} className="panel-surface rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-2 max-w-3xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={cn(
+                      "font-mono text-[10px] px-2 py-0.5 rounded border",
+                      item.level === 4
+                        ? "bg-[#D76B57]/15 text-[#D76B57] border-[#D76B57]/40"
+                        : item.level >= 2
+                          ? "bg-[#D69B48]/15 text-[#D69B48] border-[#D69B48]/40"
+                          : "bg-[#8B9B62]/15 text-[#B4D477] border-[#8B9B62]/40"
+                    )}
+                  >
+                    LEVEL {item.level} · {item.levelName.toUpperCase()}
+                  </span>
+                  <span className="font-mono text-[10px] text-[#92998B]">{item.applicablePolicy}</span>
+                </div>
+                <h3 className="font-display text-lg font-semibold text-[#F1F2E9]">{item.title}</h3>
+                <p className="text-xs sm:text-sm text-[#92998B]">{item.description}</p>
+                <div className="text-[11px] text-[#C2B99B]">Eligibility: {item.eligibilityConstraint}</div>
+              </div>
+
+              <div className="shrink-0 bg-[#171E17] rounded-lg p-3.5 border border-[rgba(180,195,155,0.14)] min-w-[220px] space-y-1 text-xs">
+                <div className="font-mono text-[10px] text-[#92998B]">DECISION OWNER</div>
+                <div className="font-medium text-[#F1F2E9]">{item.authorizedOwner}</div>
+                <div className="font-mono text-[10px] text-[#B4D477] pt-1">Duration: {item.typicalDuration}</div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </ModuleFrame>
   );
@@ -344,15 +643,44 @@ export function HumanReviewModule() {
   const [followUpDate, setFollowUpDate] = useState("2026-12-05");
   const [observedOutcome, setObservedOutcome] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [decisionHistory, setDecisionHistory] = useState<
+    Array<{
+      id: string;
+      status: string;
+      decisionReason: string;
+      followUpDate: string;
+      decidedBy: string;
+      createdAt: string;
+    }>
+  >([]);
 
   const filteredCases = cases.filter((c) => statusFilter === "ALL" || c.status === statusFilter);
   const activeCase: HumanReviewCase | undefined =
     cases.find((c) => c.caseId === selectedCaseId) || filteredCases[0] || cases[0];
 
+  const loadHistory = async (caseId: string) => {
+    try {
+      const rows = await sakshamApi.fetchCaseDecisions(caseId);
+      setDecisionHistory(rows);
+    } catch {
+      setDecisionHistory([]);
+    }
+  };
+
+  React.useEffect(() => {
+    if (activeCase?.caseId) {
+      void loadHistory(activeCase.caseId);
+    }
+  }, [activeCase?.caseId]);
+
   const handleAction = async (nextStatus: ReviewStatusLabel) => {
     if (!activeCase) return;
+    setError(null);
+    setFeedback(null);
     if ((nextStatus === "Modified" || nextStatus === "Rejected") && !decisionReason.trim()) {
-      setFeedback("Please enter a documented reason before modifying or rejecting a recommendation.");
+      setError("Please enter a documented reason before modifying or rejecting a recommendation.");
       return;
     }
     const reasonToSave =
@@ -360,9 +688,17 @@ export function HumanReviewModule() {
       (nextStatus === "No Intervention Required"
         ? "Verified operational context; continue routine monitoring."
         : `Authorized ${nextStatus.toLowerCase()} decision recorded by human reviewer.`);
-    await updateCaseDecision(activeCase.caseId, nextStatus, reasonToSave, followUpDate, observedOutcome || undefined);
-    setFeedback(`Case ${activeCase.caseId} updated to "${nextStatus}". Audit event logged.`);
-    setDecisionReason("");
+    setSubmitting(true);
+    try {
+      await updateCaseDecision(activeCase.caseId, nextStatus, reasonToSave, followUpDate, observedOutcome || undefined);
+      setFeedback(`Case ${activeCase.caseId} updated to "${nextStatus}". Audit event logged.`);
+      setDecisionReason("");
+      await loadHistory(activeCase.caseId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save decision.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -373,12 +709,12 @@ export function HumanReviewModule() {
       metrics={[
         { label: "Total Cases", value: String(cases.length) },
         { label: "Pending Review", value: String(cases.filter((c) => c.status === "Pending Human Review").length), hint: "Requires human sign-off" },
-        { label: "Accepted / Active", value: String(cases.filter((c) => c.status === "Accepted" || c.status === "Modified").length) },
+        { label: "Accepted / Active", value: String(cases.filter((c) => c.status === "Accepted" || c.status === "Modified" || c.status === "Intervention Initiated").length) },
         { label: "Decision Rule", value: "Human-in-Loop", hint: "Zero autonomous actions" },
       ]}
       filtersSlot={
         <div className="flex flex-wrap gap-1.5">
-          {["ALL", "Pending Human Review", "Accepted", "Modified", "No Intervention Required"].map((st) => (
+          {["ALL", "Pending Human Review", "Under Review", "Accepted", "Modified", "Intervention Initiated", "Completed", "Closed"].map((st) => (
             <button
               key={st}
               type="button"
@@ -397,31 +733,36 @@ export function HumanReviewModule() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Case List */}
         <div className="lg:col-span-5 space-y-2.5">
-          {filteredCases.map((c) => (
-            <button
-              key={c.caseId}
-              type="button"
-              onClick={() => {
-                setSelectedCaseId(c.caseId);
-                setFeedback(null);
-              }}
-              className={cn(
-                "w-full text-left panel-surface rounded-xl p-4 space-y-2 transition-all cursor-pointer",
-                activeCase?.caseId === c.caseId
-                  ? "border-[#B4D477] bg-[#1D251D]"
-                  : "hover:border-[#8B9B62]/50"
-              )}
-            >
-              <div className="flex items-center justify-between font-mono text-[10px]">
-                <span className="text-[#B4D477]">{c.caseId} · {c.pseudonymId}</span>
-                <span className="px-2 py-0.5 rounded bg-[#101510] text-[#C2B99B]">{c.status}</span>
-              </div>
-              <div className="text-xs font-medium text-[#F1F2E9]">{c.detectedPattern}</div>
-              <div className="font-mono text-[10px] text-[#92998B]">
-                {c.unitCohort} · Level {c.recommendedLevel} · Follow-up {c.followUpDate}
-              </div>
-            </button>
-          ))}
+          {filteredCases.length === 0 ? (
+            <div className="panel-surface rounded-xl p-6 text-xs text-[#92998B]">No assigned cases match this filter.</div>
+          ) : (
+            filteredCases.map((c) => (
+              <button
+                key={c.caseId}
+                type="button"
+                onClick={() => {
+                  setSelectedCaseId(c.caseId);
+                  setFeedback(null);
+                  setError(null);
+                }}
+                className={cn(
+                  "w-full text-left panel-surface rounded-xl p-4 space-y-2 transition-all cursor-pointer",
+                  activeCase?.caseId === c.caseId
+                    ? "border-[#B4D477] bg-[#1D251D]"
+                    : "hover:border-[#8B9B62]/50"
+                )}
+              >
+                <div className="flex items-center justify-between font-mono text-[10px]">
+                  <span className="text-[#B4D477]">{c.caseId} · {c.pseudonymId}</span>
+                  <span className="px-2 py-0.5 rounded bg-[#101510] text-[#C2B99B]">{c.status}</span>
+                </div>
+                <div className="text-xs font-medium text-[#F1F2E9]">{c.detectedPattern}</div>
+                <div className="font-mono text-[10px] text-[#92998B]">
+                  {c.unitCohort} · Level {c.recommendedLevel} · Follow-up {c.followUpDate}
+                </div>
+              </button>
+            ))
+          )}
         </div>
 
         {/* Selected Case Detail & Decision Controls */}
@@ -450,6 +791,12 @@ export function HumanReviewModule() {
                   </div>
                 ))}
               </div>
+
+              {error && (
+                <div className="rounded-lg p-3 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57]">
+                  {error}
+                </div>
+              )}
 
               {feedback && (
                 <div className="rounded-lg p-3 bg-[#1D251D] border border-[#B4D477]/45 text-xs text-[#F1F2E9] flex items-center gap-2">
@@ -497,33 +844,77 @@ export function HumanReviewModule() {
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => handleAction("Accepted")}
-                    className="px-3.5 py-2 rounded-lg bg-[#B4D477] hover:bg-[#c5e28d] text-[#080B08] font-medium cursor-pointer"
+                    disabled={submitting}
+                    onClick={() => void handleAction("Under Review")}
+                    className="px-3 py-2 rounded-lg bg-[#171E17] hover:bg-[#1D251D] border border-[rgba(180,195,155,0.24)] text-[#C2B99B] cursor-pointer disabled:opacity-50"
+                  >
+                    Mark Under Review
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleAction("Accepted")}
+                    className="px-3.5 py-2 rounded-lg bg-[#B4D477] hover:bg-[#c5e28d] text-[#080B08] font-medium cursor-pointer disabled:opacity-50"
                   >
                     Accept Recommendation
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleAction("Modified")}
-                    className="px-3.5 py-2 rounded-lg bg-[#D69B48]/20 hover:bg-[#D69B48]/30 border border-[#D69B48]/50 text-[#D69B48] font-medium cursor-pointer"
+                    disabled={submitting}
+                    onClick={() => void handleAction("Modified")}
+                    className="px-3.5 py-2 rounded-lg bg-[#D69B48]/20 hover:bg-[#D69B48]/30 border border-[#D69B48]/50 text-[#D69B48] font-medium cursor-pointer disabled:opacity-50"
                   >
                     Modify Plan
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleAction("Rejected")}
-                    className="px-3.5 py-2 rounded-lg bg-[#D76B57]/15 hover:bg-[#D76B57]/25 border border-[#D76B57]/50 text-[#D76B57] font-medium cursor-pointer"
+                    disabled={submitting}
+                    onClick={() => void handleAction("Rejected")}
+                    className="px-3.5 py-2 rounded-lg bg-[#D76B57]/15 hover:bg-[#D76B57]/25 border border-[#D76B57]/50 text-[#D76B57] font-medium cursor-pointer disabled:opacity-50"
                   >
                     Reject
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleAction("No Intervention Required")}
-                    className="px-3.5 py-2 rounded-lg bg-[#171E17] hover:bg-[#1D251D] border border-[rgba(180,195,155,0.24)] text-[#F1F2E9] cursor-pointer"
+                    disabled={submitting}
+                    onClick={() => void handleAction("No Intervention Required")}
+                    className="px-3.5 py-2 rounded-lg bg-[#171E17] hover:bg-[#1D251D] border border-[rgba(180,195,155,0.24)] text-[#F1F2E9] cursor-pointer disabled:opacity-50"
                   >
-                    No intervention required / Continue monitoring
+                    No Intervention Required
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleAction("Closed")}
+                    className="px-3 py-2 rounded-lg bg-[#101510] hover:bg-[#171E17] border border-[rgba(180,195,155,0.2)] text-[#92998B] cursor-pointer disabled:opacity-50"
+                  >
+                    Close Case
                   </button>
                 </div>
+              </div>
+
+              {/* Immutable Decision History */}
+              <div className="pt-3 border-t border-[rgba(180,195,155,0.12)] space-y-2">
+                <div className="font-mono text-[10px] uppercase text-[#B4D477]">
+                  Persisted Decision History ({decisionHistory.length})
+                </div>
+                {decisionHistory.length === 0 ? (
+                  <div className="text-[11px] text-[#92998B]">No prior decisions recorded for this case.</div>
+                ) : (
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                    {decisionHistory.map((d) => (
+                      <div key={d.id} className="bg-[#171E17] rounded-lg p-2.5 text-[11px] flex flex-wrap justify-between gap-2">
+                        <div>
+                          <span className="font-mono text-[#B4D477]">{d.status}</span>
+                          <span className="text-[#92998B]"> — {d.decisionReason}</span>
+                        </div>
+                        <span className="font-mono text-[10px] text-[#C2B99B]">
+                          {d.decidedBy} · {d.createdAt.slice(0, 16).replace("T", " ")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

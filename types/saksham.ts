@@ -38,12 +38,16 @@ export type TrajectoryLabel = "Improving" | "Stable" | "Deteriorating";
 export type ConfidenceLabel = "High" | "Moderate" | "Limited";
 export type ReviewStatusLabel =
   | "Pending Human Review"
+  | "Under Review"
   | "Accepted"
   | "Modified"
   | "Rejected"
   | "No Intervention Required"
+  | "Intervention Initiated"
+  | "Follow-up Due"
   | "Follow-up Scheduled"
-  | "Completed";
+  | "Completed"
+  | "Closed";
 
 export interface WelfareIntelligenceOutput {
   currentState: WelfareStateLabel;

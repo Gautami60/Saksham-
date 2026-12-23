@@ -11,23 +11,45 @@ import type {
   RecoveryTrajectoryPoint,
   ReviewStatusLabel,
   UserRole,
-  WearableSignalRecord,
   WellnessCheckInEntry,
 } from "@/types/saksham";
-import {
-  AUDIT_LOGS,
-  COHORT_PSYCHOSOCIAL_HEATMAP,
-  DATA_SOURCES,
-  INITIAL_CONSENT_RECORDS,
-  INITIAL_HUMAN_REVIEW_CASES,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_WELLNESS_HISTORY,
-  MODEL_REGISTRY,
-  OPERATIONAL_LOAD_TREND,
-  PERSONNEL_RECORDS,
-  RECOVERY_TRAJECTORY_SERIES,
-  WEARABLE_SIGNALS,
-} from "@/lib/syntheticData";
+
+export interface AuthenticatedUser {
+  id: string;
+  username: string;
+  role: UserRole;
+  actorCode: string;
+  displayName: string;
+  unitCohort: string | null;
+  personnelId: string | null;
+  isActive: boolean;
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+let memoryCsrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null) {
+  memoryCsrfToken = token;
+}
+
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function getCsrfToken(): string | null {
+  return readCookie("saksham_csrf") || memoryCsrfToken;
+}
 
 function resolveApiUrl(path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -43,64 +65,91 @@ function resolveApiUrl(path: string): string {
   return `${clientBase}${normalizedPath}`;
 }
 
-async function tryFetch<T>(path: string, options?: RequestInit, fallback?: T): Promise<{ data: T; live: boolean }> {
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 1600);
-    const res = await fetch(resolveApiUrl(path), {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(options?.headers || {}),
-      },
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || "GET").toUpperCase();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string> | undefined),
+  };
+
+  if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+    const csrf = getCsrfToken();
+    if (csrf) {
+      headers["X-CSRF-Token"] = csrf;
     }
-    const json = (await res.json()) as T;
-    return { data: json, live: true };
-  } catch {
-    if (fallback !== undefined) {
-      return { data: fallback, live: false };
-    }
-    throw new Error(`API unavailable for ${path}`);
   }
+
+  const res = await fetch(resolveApiUrl(path), {
+    ...options,
+    method,
+    headers,
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    let detail = `Request failed with status ${res.status}`;
+    try {
+      const body = (await res.json()) as { detail?: string };
+      if (body?.detail) detail = body.detail;
+    } catch {
+      // keep default detail
+    }
+    throw new ApiError(res.status, detail);
+  }
+
+  return (await res.json()) as T;
 }
 
 export const sakshamApi = {
-  async checkGatewayHealth(): Promise<{ status: string; services: number; live: boolean }> {
-    const res = await tryFetch<{ status: string; mounted_services: number }>(
-      "/health",
-      undefined,
-      { status: "synthetic-local", mounted_services: 12 }
-    );
-    return { status: res.data.status, services: res.data.mounted_services, live: res.live };
+  async checkGatewayHealth(): Promise<{ status: string; mounted_services: number }> {
+    return apiFetch<{ status: string; mounted_services: number }>("/health");
   },
 
-  async fetchPersonnel(role: UserRole): Promise<{ data: PersonnelRecord[]; live: boolean }> {
-    return tryFetch<PersonnelRecord[]>(
-      `/personnel?role=${encodeURIComponent(role)}`,
-      { headers: { "X-Saksham-Role": role } },
-      role === "commander" ? [] : PERSONNEL_RECORDS
-    );
+  async login(
+    username: string,
+    password: string
+  ): Promise<{ authenticated: boolean; user: AuthenticatedUser; csrfToken: string; expiresAt: string }> {
+    const data = await apiFetch<{
+      authenticated: boolean;
+      user: AuthenticatedUser;
+      csrfToken: string;
+      expiresAt: string;
+    }>("/identity/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    });
+    setCsrfToken(data.csrfToken);
+    return data;
   },
 
-  async fetchOperationalTrend(): Promise<{ data: OperationalLoadTrendPoint[]; live: boolean }> {
-    return tryFetch<OperationalLoadTrendPoint[]>("/operational/load-trend", undefined, OPERATIONAL_LOAD_TREND);
+  async logout(): Promise<{ ok: boolean }> {
+    const res = await apiFetch<{ ok: boolean }>("/identity/logout", { method: "POST" });
+    setCsrfToken(null);
+    return res;
   },
 
-  async fetchRecoveryTrajectory(): Promise<{ data: RecoveryTrajectoryPoint[]; live: boolean }> {
-    return tryFetch<RecoveryTrajectoryPoint[]>("/analytics/recovery-trajectory", undefined, RECOVERY_TRAJECTORY_SERIES);
+  async getMe(): Promise<{ authenticated: boolean; user: AuthenticatedUser }> {
+    return apiFetch<{ authenticated: boolean; user: AuthenticatedUser }>("/identity/me");
   },
 
-  async fetchCohortHeatmap(): Promise<{ data: CohortPsychosocialCell[]; live: boolean }> {
-    return tryFetch<CohortPsychosocialCell[]>("/organizational/psychosocial-heatmap", undefined, COHORT_PSYCHOSOCIAL_HEATMAP);
+  async fetchPersonnel(): Promise<PersonnelRecord[]> {
+    return apiFetch<PersonnelRecord[]>("/personnel");
   },
 
-  async fetchReviewCases(): Promise<{ data: HumanReviewCase[]; live: boolean }> {
-    return tryFetch<HumanReviewCase[]>("/human-review/cases", undefined, INITIAL_HUMAN_REVIEW_CASES);
+  async fetchOperationalTrend(): Promise<OperationalLoadTrendPoint[]> {
+    return apiFetch<OperationalLoadTrendPoint[]>("/operational/load-trend");
+  },
+
+  async fetchRecoveryTrajectory(): Promise<RecoveryTrajectoryPoint[]> {
+    return apiFetch<RecoveryTrajectoryPoint[]>("/analytics/recovery-trajectory");
+  },
+
+  async fetchCohortHeatmap(): Promise<CohortPsychosocialCell[]> {
+    return apiFetch<CohortPsychosocialCell[]>("/organizational/psychosocial-heatmap");
+  },
+
+  async fetchReviewCases(): Promise<HumanReviewCase[]> {
+    return apiFetch<HumanReviewCase[]>("/human-review/cases");
   },
 
   async submitCaseDecision(
@@ -110,59 +159,271 @@ export const sakshamApi = {
       decisionReason: string;
       followUpDate: string;
       observedOutcome?: string;
-    },
-    role: UserRole
-  ): Promise<{ ok: boolean; live: boolean }> {
-    const res = await tryFetch<{ ok: boolean }>(
+    }
+  ): Promise<{ ok: boolean; case: HumanReviewCase }> {
+    return apiFetch<{ ok: boolean; case: HumanReviewCase }>(
       `/human-review/cases/${encodeURIComponent(caseId)}/decision`,
       {
         method: "POST",
-        headers: { "X-Saksham-Role": role },
         body: JSON.stringify(payload),
-      },
-      { ok: true }
+      }
     );
-    return { ok: res.data.ok, live: res.live };
   },
 
-  async fetchWellnessCheckIns(): Promise<{ data: WellnessCheckInEntry[]; live: boolean }> {
-    return tryFetch<WellnessCheckInEntry[]>("/wellness/checkins", undefined, INITIAL_WELLNESS_HISTORY);
+  async fetchWellnessCheckIns(): Promise<WellnessCheckInEntry[]> {
+    return apiFetch<WellnessCheckInEntry[]>("/wellness/checkins");
   },
 
-  async submitWellnessCheckIn(entry: WellnessCheckInEntry): Promise<{ ok: boolean; live: boolean }> {
-    const res = await tryFetch<{ ok: boolean }>(
+  async submitWellnessCheckIn(
+    entry: Omit<WellnessCheckInEntry, "id" | "syncStatus"> & { id?: string; syncStatus?: string }
+  ): Promise<{ ok: boolean; checkin: WellnessCheckInEntry; safety_pathway_triggered: boolean }> {
+    return apiFetch<{ ok: boolean; checkin: WellnessCheckInEntry; safety_pathway_triggered: boolean }>(
       "/wellness/checkins",
       {
         method: "POST",
         body: JSON.stringify(entry),
-      },
-      { ok: true }
+      }
     );
-    return { ok: res.data.ok, live: res.live };
   },
 
-  async fetchDataSources(): Promise<{ data: DataSourceStatus[]; live: boolean }> {
-    return tryFetch<DataSourceStatus[]>("/operational/sources", undefined, DATA_SOURCES);
+  async fetchDataSources(): Promise<Record<string, unknown>[]> {
+    return apiFetch<Record<string, unknown>[]>("/operational/sources");
   },
 
-  async fetchConsentRecords(): Promise<{ data: ConsentRecord[]; live: boolean }> {
-    return tryFetch<ConsentRecord[]>("/governance/consents", undefined, INITIAL_CONSENT_RECORDS);
+  async fetchDataQuality(): Promise<{
+    calculatedAt: string;
+    datasets: {
+      dutyRecords: {
+        recordCount: number;
+        completenessPct: number | null;
+        coverageStart: string | null;
+        coverageEnd: string | null;
+        freshnessDays: number | null;
+        fieldState: string;
+      };
+      wellnessCheckins: {
+        recordCount: number;
+        latestDate: string | null;
+        freshnessDays: number | null;
+        fieldState: string;
+      };
+    };
+    sources: Array<{
+      sourceCode: string;
+      name: string;
+      category: string;
+      adapterType: string;
+      connectionStatus: string;
+      isExternalConnected: boolean;
+      expectedFreshnessHours: number;
+      totalBatches: number;
+      totalSubmittedRecords: number;
+      acceptedRecords: number;
+      rejectedRecords: number;
+      duplicateRecords: number;
+      validityPct: number | null;
+      duplicateRatePct: number | null;
+      sourceReliabilityPct: number | null;
+      freshnessHours: number | null;
+      lastSuccessfulIngestion: string | null;
+      fieldState: string;
+      qualityStatus: string;
+    }>;
+  }> {
+    return apiFetch("/operational/data-quality");
   },
 
-  async fetchAuditLogs(): Promise<{ data: AuditLogEntry[]; live: boolean }> {
-    return tryFetch<AuditLogEntry[]>("/governance/audit-logs", undefined, AUDIT_LOGS);
+  async fetchIngestionBatches(): Promise<
+    Array<{
+      batchCode: string;
+      sourceCode: string;
+      adapterType: string;
+      status: string;
+      totalRecords: number;
+      acceptedRecords: number;
+      rejectedRecords: number;
+      duplicateRecords: number;
+      coverageStart: string | null;
+      coverageEnd: string | null;
+      errors: Array<{ row: number; reason: string }>;
+      completedAt: string;
+    }>
+  > {
+    return apiFetch("/operational/ingestion-batches");
   },
 
-  async fetchModelRegistry(): Promise<{ data: ModelRegistryItem[]; live: boolean }> {
-    return tryFetch<ModelRegistryItem[]>("/intelligence/models", undefined, MODEL_REGISTRY);
+  async ingestOperationalJson(payload: {
+    sourceCode: string;
+    idempotencyKey: string;
+    records: Array<{
+      pseudonymId: string;
+      dutyDate: string;
+      shiftType: string;
+      durationHours: number;
+      isNightDuty: boolean;
+      restHoursAfter: number;
+      trainingLoadLevel: "Low" | "Moderate" | "High";
+      deploymentCategory?: string;
+    }>;
+  }): Promise<{
+    batchCode: string;
+    status: string;
+    idempotentReplay: boolean;
+    acceptedRecords: number;
+    rejectedRecords: number;
+    duplicateRecords: number;
+  }> {
+    return apiFetch("/operational/ingest", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 
-  async fetchWearableSignals(): Promise<{ data: WearableSignalRecord[]; live: boolean }> {
-    return tryFetch<WearableSignalRecord[]>("/devices/signals", undefined, WEARABLE_SIGNALS);
+  async ingestOperationalCsv(payload: {
+    sourceCode: string;
+    idempotencyKey: string;
+    csvContent: string;
+  }): Promise<{
+    batchCode: string;
+    sourceCode: string;
+    status: string;
+    idempotentReplay: boolean;
+    totalRecords: number;
+    acceptedRecords: number;
+    rejectedRecords: number;
+    duplicateRecords: number;
+    errors: Array<{ row: number; reason: string }>;
+  }> {
+    return apiFetch("/operational/ingest/csv", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 
-  async fetchNotifications(): Promise<{ data: NotificationItem[]; live: boolean }> {
-    return tryFetch<NotificationItem[]>("/notifications", undefined, INITIAL_NOTIFICATIONS);
+  async fetchOperationalLoadAnalytics(pseudonymId?: string): Promise<Record<string, unknown>> {
+    const query = pseudonymId ? `?pseudonym_id=${encodeURIComponent(pseudonymId)}` : "";
+    return apiFetch(`/analytics/operational-load${query}`);
+  },
+
+  async fetchRecoveryTrajectoryAnalytics(pseudonymId?: string): Promise<Record<string, unknown>> {
+    const query = pseudonymId ? `?pseudonym_id=${encodeURIComponent(pseudonymId)}` : "";
+    return apiFetch(`/analytics/recovery-trajectory${query}`);
+  },
+
+  async fetchContextualFusion(pseudonymId: string): Promise<Record<string, unknown>> {
+    return apiFetch(`/intelligence/fusion/${encodeURIComponent(pseudonymId)}`);
+  },
+
+  async evaluateAndQueueReviewCase(pseudonymId: string): Promise<{
+    fusion: Record<string, unknown>;
+    reviewCase: HumanReviewCase | null;
+  }> {
+    return apiFetch(`/intelligence/evaluate/${encodeURIComponent(pseudonymId)}`, {
+      method: "POST",
+    });
+  },
+
+  async fetchDashboardSummary(): Promise<{
+    calculatedAt: string;
+    isSyntheticExhibitionData: boolean;
+    minCohortAggregationSize: number;
+    personnelCount: number;
+    pendingHumanReviews: number | null;
+    activeInterventions: number | null;
+    dutyRecordCount: number;
+    dutyCompletenessPct: number | null;
+    dutyFieldState: string;
+    dutyCoverageEnd: string | null;
+    cohortsAboveThreshold: number;
+  }> {
+    return apiFetch("/organizational/dashboard-summary");
+  },
+
+  async fetchCaseDecisions(caseCode: string): Promise<
+    Array<{
+      id: string;
+      status: string;
+      decisionReason: string;
+      followUpDate: string;
+      observedOutcome: string | null;
+      evidenceRef: string | null;
+      decidedBy: string;
+      createdAt: string;
+    }>
+  > {
+    return apiFetch(`/human-review/cases/${encodeURIComponent(caseCode)}/decisions`);
+  },
+
+  async fetchInterventions(): Promise<Array<Record<string, unknown>>> {
+    return apiFetch("/interventions");
+  },
+
+  async createIntervention(payload: {
+    caseCode: string;
+    category: string;
+    title: string;
+    description: string;
+    reasonForRecommendation: string;
+    targetFollowUpDate: string;
+    notes?: string;
+    supportingEvidence?: string[];
+  }): Promise<Record<string, unknown>> {
+    return apiFetch("/interventions", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async approveIntervention(interventionCode: string): Promise<Record<string, unknown>> {
+    return apiFetch(`/interventions/${encodeURIComponent(interventionCode)}/approve`, {
+      method: "POST",
+    });
+  },
+
+  async measureInterventionOutcome(
+    interventionCode: string,
+    payload: {
+      outcomeClassification: string;
+      reviewerAssessment: string;
+      actualCompletionDate?: string;
+      notes?: string;
+    }
+  ): Promise<Record<string, unknown>> {
+    return apiFetch(`/interventions/${encodeURIComponent(interventionCode)}/measure-outcome`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async fetchConsentRecords(): Promise<ConsentRecord[]> {
+    return apiFetch<ConsentRecord[]>("/governance/consents");
+  },
+
+  async updateConsent(consentCode: string, granted: boolean): Promise<{ ok: boolean; consent: ConsentRecord }> {
+    return apiFetch<{ ok: boolean; consent: ConsentRecord }>(
+      `/governance/consents/${encodeURIComponent(consentCode)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ granted }),
+      }
+    );
+  },
+
+  async fetchAuditLogs(): Promise<AuditLogEntry[]> {
+    return apiFetch<AuditLogEntry[]>("/governance/audit-logs");
+  },
+
+  async fetchModelRegistry(): Promise<ModelRegistryItem[]> {
+    return apiFetch<ModelRegistryItem[]>("/intelligence/models");
+  },
+
+  async fetchNotifications(): Promise<NotificationItem[]> {
+    return apiFetch<NotificationItem[]>("/notifications");
+  },
+
+  async markNotificationRead(notificationCode: string): Promise<{ ok: boolean }> {
+    return apiFetch<{ ok: boolean }>(`/notifications/${encodeURIComponent(notificationCode)}/read`, {
+      method: "POST",
+    });
   },
 };
-

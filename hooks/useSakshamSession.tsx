@@ -11,18 +11,15 @@ import type {
   UserRole,
   WellnessCheckInEntry,
 } from "@/types/saksham";
-import {
-  AUDIT_LOGS,
-  INITIAL_CONSENT_RECORDS,
-  INITIAL_HUMAN_REVIEW_CASES,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_WELLNESS_HISTORY,
-  PERSONNEL_RECORDS,
-} from "@/lib/syntheticData";
-import { ROLE_METADATA } from "@/lib/roles";
-import { sakshamApi } from "@/services/apiClient";
+import { ApiError, sakshamApi, type AuthenticatedUser } from "@/services/apiClient";
 
 interface SakshamContextValue {
+  authenticated: boolean;
+  authLoading: boolean;
+  authError: string | null;
+  currentUser: AuthenticatedUser | null;
+  login: (username: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
   role: UserRole;
   setRole: (role: UserRole) => void;
   sidebarCollapsed: boolean;
@@ -46,76 +43,203 @@ interface SakshamContextValue {
   setOfflineMode: (v: boolean) => void;
   syncQueuedCheckIns: () => Promise<number>;
   consents: ConsentRecord[];
-  toggleConsent: (id: string) => void;
+  toggleConsent: (id: string) => Promise<void>;
   notifications: NotificationItem[];
-  markNotificationRead: (id: string) => void;
+  markNotificationRead: (id: string) => Promise<void>;
   auditLogs: AuditLogEntry[];
   gatewayLive: boolean;
   wearableEnabled: boolean;
   setWearableEnabled: (v: boolean) => void;
+  lastError: string | null;
+  refreshAuthorizedData: () => Promise<void>;
 }
 
 const SakshamContext = createContext<SakshamContextValue | null>(null);
 
 export function SakshamProvider({ children }: { children: React.ReactNode }) {
-  const [role, setRoleState] = useState<UserRole>("welfare_officer");
+  const [authenticated, setAuthenticated] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<AuthenticatedUser | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null);
+  const [gatewayLive, setGatewayLive] = useState(false);
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [selectedPersonnelId, setSelectedPersonnelId] = useState<string>(PERSONNEL_RECORDS[0].pseudonymId);
-  const [personnel, setPersonnel] = useState<PersonnelRecord[]>(PERSONNEL_RECORDS);
-  const [cases, setCases] = useState<HumanReviewCase[]>(INITIAL_HUMAN_REVIEW_CASES);
-  const [wellnessHistory, setWellnessHistory] = useState<WellnessCheckInEntry[]>(INITIAL_WELLNESS_HISTORY);
+  const [selectedPersonnelId, setSelectedPersonnelId] = useState<string>("");
+  const [personnel, setPersonnel] = useState<PersonnelRecord[]>([]);
+  const [cases, setCases] = useState<HumanReviewCase[]>([]);
+  const [wellnessHistory, setWellnessHistory] = useState<WellnessCheckInEntry[]>([]);
   const [offlineMode, setOfflineMode] = useState(false);
-  const [consents, setConsents] = useState<ConsentRecord[]>(INITIAL_CONSENT_RECORDS);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(AUDIT_LOGS);
-  const [gatewayLive, setGatewayLive] = useState(false);
+  const [consents, setConsents] = useState<ConsentRecord[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [wearableEnabled, setWearableEnabled] = useState(false);
 
+  const role: UserRole = currentUser?.role ?? "personnel";
+
+  const clearDomainState = useCallback(() => {
+    setPersonnel([]);
+    setCases([]);
+    setWellnessHistory([]);
+    setConsents([]);
+    setNotifications([]);
+    setAuditLogs([]);
+    setSelectedPersonnelId("");
+  }, []);
+
+  const loadAuthorizedData = useCallback(async (user: AuthenticatedUser) => {
+    setLastError(null);
+    const tasks: Promise<void>[] = [
+      sakshamApi
+        .fetchNotifications()
+        .then(setNotifications)
+        .catch(() => setNotifications([])),
+    ];
+
+    if (user.role === "personnel" || user.role === "welfare_officer" || user.role === "clinical_professional") {
+      tasks.push(
+        sakshamApi
+          .fetchPersonnel()
+          .then((rows) => {
+            setPersonnel(rows);
+            if (rows.length > 0) setSelectedPersonnelId(rows[0].pseudonymId);
+          })
+          .catch((err) => {
+            setPersonnel([]);
+            if (err instanceof ApiError && err.status !== 403) setLastError(err.message);
+          })
+      );
+      tasks.push(
+        sakshamApi
+          .fetchWellnessCheckIns()
+          .then(setWellnessHistory)
+          .catch(() => setWellnessHistory([]))
+      );
+    }
+
+    if (user.role === "welfare_officer" || user.role === "clinical_professional") {
+      tasks.push(
+        sakshamApi
+          .fetchReviewCases()
+          .then(setCases)
+          .catch((err) => {
+            setCases([]);
+            if (err instanceof ApiError && err.status !== 403) setLastError(err.message);
+          })
+      );
+    }
+
+    if (user.role === "personnel") {
+      tasks.push(
+        sakshamApi
+          .fetchConsentRecords()
+          .then(setConsents)
+          .catch(() => setConsents([]))
+      );
+    }
+
+    if (user.role === "system_admin" || user.role === "ml_governance") {
+      tasks.push(
+        sakshamApi
+          .fetchAuditLogs()
+          .then(setAuditLogs)
+          .catch(() => setAuditLogs([]))
+      );
+    }
+
+    await Promise.all(tasks);
+  }, []);
+
+  // Hydrate strictly from server-verified /identity/me
   useEffect(() => {
     let active = true;
     (async () => {
-      const health = await sakshamApi.checkGatewayHealth();
-      if (!active) return;
-      setGatewayLive(health.live);
-      if (health.live) {
-        const [casesRes, auditRes] = await Promise.all([
-          sakshamApi.fetchReviewCases(),
-          sakshamApi.fetchAuditLogs(),
-        ]);
+      try {
+        await sakshamApi.checkGatewayHealth();
         if (!active) return;
-        if (casesRes.live && casesRes.data.length) setCases(casesRes.data);
-        if (auditRes.live && auditRes.data.length) setAuditLogs(auditRes.data);
+        setGatewayLive(true);
+      } catch {
+        if (!active) return;
+        setGatewayLive(false);
+      }
+
+      try {
+        const me = await sakshamApi.getMe();
+        if (!active) return;
+        if (me.authenticated && me.user) {
+          setCurrentUser(me.user);
+          setAuthenticated(true);
+          setAuthError(null);
+          await loadAuthorizedData(me.user);
+        } else {
+          setCurrentUser(null);
+          setAuthenticated(false);
+          clearDomainState();
+        }
+      } catch (err) {
+        if (!active) return;
+        setCurrentUser(null);
+        setAuthenticated(false);
+        clearDomainState();
+        if (err instanceof ApiError && err.status !== 401) {
+          setAuthError(err.message);
+        }
+      } finally {
+        if (active) setAuthLoading(false);
       }
     })();
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [clearDomainState, loadAuthorizedData]);
 
-  const appendAudit = useCallback((action: string, targetResource: string, purposeCode: string, actorRole: UserRole) => {
-    const meta = ROLE_METADATA[actorRole];
-    const entry: AuditLogEntry = {
-      id: `AUD-${Math.floor(1000 + Math.random() * 9000)}`,
-      timestamp: new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC",
-      actorRole: meta.label,
-      actorId: meta.actorCode,
-      action,
-      targetResource,
-      purposeCode,
-      outcome: "Authorized",
-      ipSegment: "10.24.8.14",
-    };
-    setAuditLogs((prev) => [entry, ...prev]);
-  }, []);
-
-  const setRole = useCallback(
-    (nextRole: UserRole) => {
-      setRoleState(nextRole);
-      appendAudit("SWITCH_SESSION_ROLE", `ROLE:${nextRole.toUpperCase()}`, "DEMO_ROLE_CONTEXT", nextRole);
+  const login = useCallback(
+    async (username: string, password: string) => {
+      setAuthError(null);
+      setLastError(null);
+      try {
+        const res = await sakshamApi.login(username, password);
+        setCurrentUser(res.user);
+        setAuthenticated(true);
+        setGatewayLive(true);
+        await loadAuthorizedData(res.user);
+      } catch (err) {
+        setCurrentUser(null);
+        setAuthenticated(false);
+        clearDomainState();
+        const message = err instanceof Error ? err.message : "Authentication failed.";
+        setAuthError(message);
+        throw err;
+      }
     },
-    [appendAudit]
+    [clearDomainState, loadAuthorizedData]
   );
+
+  const logout = useCallback(async () => {
+    try {
+      await sakshamApi.logout();
+    } catch {
+      // Clear local session state even if server session already expired
+    } finally {
+      setCurrentUser(null);
+      setAuthenticated(false);
+      setAuthError(null);
+      setLastError(null);
+      clearDomainState();
+    }
+  }, [clearDomainState]);
+
+  // Client-side role switching is intentionally disabled — security requires real authentication
+  const setRole = useCallback(() => {
+    setLastError("Role switching is disabled. Sign out and sign in with the target account credentials.");
+  }, []);
+
+  const refreshAuthorizedData = useCallback(async () => {
+    if (!currentUser) return;
+    await loadAuthorizedData(currentUser);
+  }, [currentUser, loadAuthorizedData]);
 
   const updateCaseDecision = useCallback(
     async (
@@ -125,105 +249,112 @@ export function SakshamProvider({ children }: { children: React.ReactNode }) {
       followUpDate: string,
       observedOutcome?: string
     ) => {
-      await sakshamApi.submitCaseDecision(caseId, { status, decisionReason, followUpDate, observedOutcome }, role);
-      setCases((prev) =>
-        prev.map((c) =>
-          c.caseId === caseId
-            ? {
-                ...c,
-                status,
-                decisionReason,
-                followUpDate,
-                observedOutcome: observedOutcome ?? c.observedOutcome,
-                updatedAt: new Date().toISOString(),
-                welfareOutput: {
-                  ...c.welfareOutput,
-                  humanReviewStatus: status,
-                },
-              }
-            : c
-        )
-      );
-      setPersonnel((prev) =>
-        prev.map((p) => {
-          const matchedCase = cases.find((c) => c.caseId === caseId);
-          if (matchedCase && p.pseudonymId === matchedCase.pseudonymId) {
-            return {
-              ...p,
-              welfareOutput: {
-                ...p.welfareOutput,
-                humanReviewStatus: status,
-              },
-            };
-          }
-          return p;
-        })
-      );
-      appendAudit(`HUMAN_REVIEW_${status.toUpperCase().replace(/\s+/g, "_")}`, caseId, "WELFARE_DECISION_LOG", role);
+      setLastError(null);
+      try {
+        const result = await sakshamApi.submitCaseDecision(caseId, {
+          status,
+          decisionReason,
+          followUpDate,
+          observedOutcome,
+        });
+        setCases((prev) => prev.map((c) => (c.caseId === caseId ? result.case : c)));
+        if (currentUser) {
+          await loadAuthorizedData(currentUser);
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to save human review decision.";
+        setLastError(message);
+        throw err;
+      }
     },
-    [appendAudit, cases, role]
+    [currentUser, loadAuthorizedData]
   );
 
   const addWellnessCheckIn = useCallback(
     async (entry: Omit<WellnessCheckInEntry, "id" | "syncStatus">) => {
-      const fullEntry: WellnessCheckInEntry = {
-        ...entry,
-        id: `CHK-${Math.floor(910 + Math.random() * 890)}`,
-        syncStatus: offlineMode ? "Encrypted Local Queue" : "Synced",
-      };
-      if (!offlineMode) {
-        await sakshamApi.submitWellnessCheckIn(fullEntry);
+      setLastError(null);
+      if (offlineMode) {
+        const queued: WellnessCheckInEntry = {
+          ...entry,
+          id: `CHK-Q-${Date.now()}`,
+          syncStatus: "Encrypted Local Queue",
+        };
+        setWellnessHistory((prev) => [queued, ...prev]);
+        return;
       }
-      setWellnessHistory((prev) => [fullEntry, ...prev]);
-      appendAudit(
-        fullEntry.urgentSupportRequested ? "URGENT_SAFETY_PATHWAY_TRIGGERED" : "VOLUNTARY_WELLNESS_CHECKIN",
-        fullEntry.id,
-        "SELF_WELFARE_CONSENTED",
-        role
-      );
+      try {
+        const result = await sakshamApi.submitWellnessCheckIn(entry);
+        setWellnessHistory((prev) => [result.checkin, ...prev]);
+        if (currentUser) {
+          sakshamApi.fetchNotifications().then(setNotifications).catch(() => undefined);
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to record wellness check-in.";
+        setLastError(message);
+        throw err;
+      }
     },
-    [appendAudit, offlineMode, role]
+    [currentUser, offlineMode]
   );
 
   const syncQueuedCheckIns = useCallback(async () => {
     const queued = wellnessHistory.filter((w) => w.syncStatus === "Encrypted Local Queue");
     if (queued.length === 0) return 0;
+    let syncedCount = 0;
     for (const item of queued) {
-      await sakshamApi.submitWellnessCheckIn({ ...item, syncStatus: "Synced" });
+      const res = await sakshamApi.submitWellnessCheckIn({
+        date: item.date,
+        sleepQuality: item.sleepQuality,
+        physicalFatigue: item.physicalFatigue,
+        workloadManageability: item.workloadManageability,
+        recoverySatisfaction: item.recoverySatisfaction,
+        voluntaryNote: item.voluntaryNote,
+        urgentSupportRequested: item.urgentSupportRequested,
+        consentVerified: item.consentVerified,
+        syncStatus: "Synced",
+      });
+      setWellnessHistory((prev) => prev.map((w) => (w.id === item.id ? res.checkin : w)));
+      syncedCount += 1;
     }
-    setWellnessHistory((prev) => prev.map((w) => ({ ...w, syncStatus: "Synced" })));
-    appendAudit("SYNC_OFFLINE_ENCRYPTED_QUEUE", `${queued.length}_RECORDS`, "FIELD_SYNC_TLS", role);
-    return queued.length;
-  }, [appendAudit, role, wellnessHistory]);
+    return syncedCount;
+  }, [wellnessHistory]);
 
   const toggleConsent = useCallback(
-    (id: string) => {
-      setConsents((prev) =>
-        prev.map((c) => {
-          if (c.id === id && c.voluntary) {
-            const nextGranted = !c.granted;
-            appendAudit(
-              nextGranted ? "CONSENT_GRANTED" : "CONSENT_REVOKED",
-              c.id,
-              "CONSENT_MANAGEMENT",
-              role
-            );
-            return { ...c, granted: nextGranted, lastUpdated: new Date().toISOString().slice(0, 10) };
-          }
-          return c;
-        })
-      );
+    async (consentCode: string) => {
+      setLastError(null);
+      const target = consents.find((c) => c.id === consentCode);
+      if (!target || !target.voluntary) return;
+      try {
+        const res = await sakshamApi.updateConsent(consentCode, !target.granted);
+        setConsents((prev) => prev.map((c) => (c.id === consentCode ? res.consent : c)));
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to update consent record.";
+        setLastError(message);
+        throw err;
+      }
     },
-    [appendAudit, role]
+    [consents]
   );
 
-  const markNotificationRead = useCallback((id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, unread: false } : n)));
+  const markNotificationRead = useCallback(async (notificationCode: string) => {
+    try {
+      await sakshamApi.markNotificationRead(notificationCode);
+      setNotifications((prev) => prev.map((n) => (n.id === notificationCode ? { ...n, unread: false } : n)));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to acknowledge notification.";
+      setLastError(message);
+    }
   }, []);
 
   return (
     <SakshamContext.Provider
       value={{
+        authenticated,
+        authLoading,
+        authError,
+        currentUser,
+        login,
+        logout,
         role,
         setRole,
         sidebarCollapsed,
@@ -248,6 +379,8 @@ export function SakshamProvider({ children }: { children: React.ReactNode }) {
         gatewayLive,
         wearableEnabled,
         setWearableEnabled,
+        lastError,
+        refreshAuthorizedData,
       }}
     >
       {children}
@@ -260,4 +393,3 @@ export function useSakshamSession() {
   if (!ctx) throw new Error("useSakshamSession must be used inside SakshamProvider");
   return ctx;
 }
-

@@ -23,6 +23,7 @@ import {
   RecoveryTrajectoryChart,
 } from "@/components/charts/DashboardCharts";
 import { useSakshamSession } from "@/hooks/useSakshamSession";
+import { sakshamApi } from "@/services/apiClient";
 import {
   COHORT_PSYCHOSOCIAL_HEATMAP,
   DATA_SOURCES,
@@ -33,13 +34,54 @@ import {
 } from "@/lib/syntheticData";
 import { cn, getWelfareStateBadgeClass } from "@/lib/utils";
 
+type DashboardSummaryData = Awaited<ReturnType<typeof sakshamApi.fetchDashboardSummary>>;
+
 export function CommandDashboardView() {
-  const { role, personnel, cases } = useSakshamSession();
+  const { role, personnel } = useSakshamSession();
   const [timeRange, setTimeRange] = useState<"7D" | "30D" | "90D">("30D");
   const [selectedCohort, setSelectedCohort] = useState<string>("ALL");
+  const [summary, setSummary] = useState<DashboardSummaryData | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [liveCohorts, setLiveCohorts] = useState<typeof COHORT_PSYCHOSOCIAL_HEATMAP | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    setSummaryLoading(true);
+    setSummaryError(null);
+    sakshamApi
+      .fetchDashboardSummary()
+      .then((res) => {
+        if (active) setSummary(res);
+      })
+      .catch((err) => {
+        if (active) {
+          setSummary(null);
+          setSummaryError(err instanceof Error ? err.message : "Failed to load dashboard summary.");
+        }
+      })
+      .finally(() => {
+        if (active) setSummaryLoading(false);
+      });
+
+    if (role === "commander" || role === "welfare_officer") {
+      sakshamApi
+        .fetchCohortHeatmap()
+        .then((rows) => {
+          if (active) setLiveCohorts(rows);
+        })
+        .catch(() => {
+          if (active) setLiveCohorts(null);
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [role]);
 
   const isCommander = role === "commander";
-  const pendingReviewCount = cases.filter((c) => c.status === "Pending Human Review").length;
+  const isAdmin = role === "system_admin";
+  const isRedacted = isCommander || isAdmin;
 
   const filteredTrend = useMemo(() => {
     const sliceCount = timeRange === "7D" ? 4 : timeRange === "30D" ? 6 : 8;
@@ -61,64 +103,89 @@ export function CommandDashboardView() {
   const overviewCards = [
     {
       title: "Personnel Coverage",
-      value: "199",
-      sub: "5 cohorts · Synthetic sample",
+      value: summaryLoading ? "…" : summary ? String(summary.personnelCount) : "Unavailable",
+      sub: summary ? `${summary.cohortsAboveThreshold} cohorts (n ≥ ${summary.minCohortAggregationSize})` : "API unavailable",
       icon: Users,
       accent: "text-[#B4D477]",
     },
     {
-      title: "Operational Load Overview",
-      value: "53.8 hrs/wk",
-      sub: "Avg shift + night watch load",
+      title: "Duty Records (DB)",
+      value: summaryLoading ? "…" : summary ? String(summary.dutyRecordCount) : "Unavailable",
+      sub: summary ? `State: ${summary.dutyFieldState}` : "Live operational table",
       icon: Activity,
       accent: "text-[#C2B99B]",
     },
     {
-      title: "Elevated Fatigue Patterns",
-      value: "16%",
-      sub: "Elevated + Priority states",
+      title: "Latest Coverage Date",
+      value: summaryLoading ? "…" : summary?.dutyCoverageEnd ?? "No Data",
+      sub: summary ? "Most recent duty entry" : "Awaiting ingestion",
       icon: ShieldAlert,
       accent: "text-[#D69B48]",
     },
     {
-      title: "Recovery Trend",
-      value: "Improving",
-      sub: "Post-rotation rest +0.7h avg",
+      title: "Data Availability",
+      value: summaryLoading ? "…" : summary?.dutyFieldState ?? "Unavailable",
+      sub: summary ? `Updated ${summary.calculatedAt.slice(11, 19)} UTC` : "Not connected",
       icon: TrendingUp,
-      accent: "text-[#B4D477]",
+      accent: summary?.dutyFieldState === "Observed" ? "text-[#B4D477]" : "text-[#D69B48]",
     },
     {
       title: "Pending Human Reviews",
-      value: isCommander ? "Redacted" : String(pendingReviewCount),
-      sub: isCommander ? "Welfare Officer scope only" : "Awaiting human decision",
+      value: isRedacted
+        ? "Redacted"
+        : summaryLoading
+          ? "…"
+          : summary?.pendingHumanReviews != null
+            ? String(summary.pendingHumanReviews)
+            : "Unavailable",
+      sub: isRedacted ? "Welfare Officer scope only" : "Assigned queue (live)",
       icon: ClipboardCheck,
-      accent: isCommander ? "text-[#92998B]" : "text-[#D69B48]",
+      accent: isRedacted ? "text-[#92998B]" : "text-[#D69B48]",
     },
     {
-      title: "Intervention Follow-ups",
-      value: "7 Active",
-      sub: "Levels 1–3 scheduled checks",
+      title: "Active Interventions",
+      value: isRedacted
+        ? "Redacted"
+        : summaryLoading
+          ? "…"
+          : summary?.activeInterventions != null
+            ? String(summary.activeInterventions)
+            : "Unavailable",
+      sub: isRedacted ? "Welfare Officer scope only" : "Pending / Approved / Active",
       icon: CheckCircle2,
-      accent: "text-[#B4D477]",
+      accent: isRedacted ? "text-[#92998B]" : "text-[#B4D477]",
     },
     {
-      title: "Data Quality Status",
-      value: "89.3%",
-      sub: "4/5 core feeds nominal",
+      title: "Duty Completeness",
+      value: summaryLoading
+        ? "…"
+        : summary?.dutyCompletenessPct != null
+          ? `${summary.dutyCompletenessPct}%`
+          : "Insufficient",
+      sub: summary ? "Live calculated metric" : "API unavailable",
       icon: DatabaseZap,
       accent: "text-[#8B9B62]",
     },
     {
-      title: "Organizational Risk Trends",
-      value: "2 Hotspots",
-      sub: "Night-duty density (n ≥ 15)",
+      title: "Aggregate Cohorts",
+      value: summaryLoading ? "…" : summary ? String(summary.cohortsAboveThreshold) : "Unavailable",
+      sub: summary
+        ? `Threshold n ≥ ${summary.minCohortAggregationSize}`
+        : "Privacy safeguard",
       icon: Filter,
-      accent: "text-[#D69B48]",
+      accent: "text-[#B4D477]",
     },
   ];
 
+  const displayedCohorts = liveCohorts ?? COHORT_PSYCHOSOCIAL_HEATMAP;
+
   return (
     <div className="space-y-6">
+      {summaryError && (
+        <div className="rounded-xl p-3.5 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57]">
+          Dashboard summary unavailable: {summaryError}
+        </div>
+      )}
       {/* Synthetic & Privacy Boundary Banner */}
       <div className="panel-elevated rounded-xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 border border-[rgba(180,212,119,0.24)]">
         <div className="flex items-center gap-2.5 text-xs">
@@ -277,7 +344,7 @@ export function CommandDashboardView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[rgba(180,195,155,0.1)]">
-              {COHORT_PSYCHOSOCIAL_HEATMAP.map((row) => (
+              {displayedCohorts.map((row) => (
                 <tr key={row.cohortId} className="hover:bg-[#171E17]/70">
                   <td className="py-3 pr-4 font-medium text-[#F1F2E9]">{row.cohortName}</td>
                   <td className="py-3 px-3 font-mono text-[#C2B99B]">n = {row.sampleSize}</td>
@@ -336,7 +403,7 @@ export function CommandDashboardView() {
       </div>
 
       {/* Role-Specific Bottom Workspace Panel */}
-      {!isCommander ? (
+      {!isRedacted ? (
         <div className="panel-surface rounded-xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>

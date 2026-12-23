@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: saksham-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-saksham}
+      POSTGRES_USER: ${POSTGRES_USER:-saksham_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - saksham_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-saksham_app} -d ${POSTGRES_DB:-saksham}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  saksham_pgdata:

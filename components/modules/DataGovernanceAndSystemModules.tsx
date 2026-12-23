@@ -24,112 +24,267 @@ import { ROLE_METADATA } from "@/lib/roles";
 import type { ModuleSlug, UserRole } from "@/types/saksham";
 import { cn } from "@/lib/utils";
 
-export function DataIngestionModule({ slug }: { slug: "data-ingestion" | "data-sources" }) {
-  const [syncingId, setSyncingId] = useState<string | null>(null);
-  const [syncNote, setSyncNote] = useState<string | null>(null);
+import { sakshamApi } from "@/services/apiClient";
 
-  const triggerSync = (id: string, name: string) => {
-    setSyncingId(id);
-    setTimeout(() => {
-      setSyncingId(null);
-      setSyncNote(`Schema validated & sync completed for ${name}.`);
-    }, 500);
+const SAMPLE_CSV = `pseudonymId,dutyDate,shiftType,durationHours,isNightDuty,restHoursAfter,trainingLoadLevel,deploymentCategory
+PSK-7402-ALPHA,2026-11-28,Night Watch,11.0,true,5.0,High,Field Rotation`;
+
+export function DataIngestionModule({ slug }: { slug: "data-ingestion" | "data-sources" }) {
+  const [sources, setSources] = useState<
+    Array<{
+      sourceCode: string;
+      name: string;
+      category: string;
+      adapterType: string;
+      connectionStatus: string;
+      isExternalConnected: boolean;
+      acceptedRecords: number;
+      rejectedRecords: number;
+      duplicateRecords: number;
+      fieldState: string;
+      qualityStatus: string;
+      lastSuccessfulIngestion: string | null;
+    }>
+  >([]);
+  const [batches, setBatches] = useState<
+    Array<{
+      batchCode: string;
+      sourceCode: string;
+      status: string;
+      totalRecords: number;
+      acceptedRecords: number;
+      rejectedRecords: number;
+      duplicateRecords: number;
+      errors: Array<{ row: number; reason: string }>;
+      completedAt: string;
+    }>
+  >([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [csvText, setCsvText] = useState(SAMPLE_CSV);
+  const [idempotencyKey, setIdempotencyKey] = useState(`exh-csv-${Date.now()}`);
+  const [ingesting, setIngesting] = useState(false);
+  const [ingestResult, setIngestResult] = useState<string | null>(null);
+
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [dq, hist] = await Promise.all([
+        sakshamApi.fetchDataQuality(),
+        sakshamApi.fetchIngestionBatches(),
+      ]);
+      setSources(dq.sources);
+      setBatches(hist);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load live ingestion data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    void loadData();
+  }, []);
+
+  const handleCsvIngest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIngesting(true);
+    setError(null);
+    setIngestResult(null);
+    try {
+      const res = await sakshamApi.ingestOperationalCsv({
+        sourceCode: "SRC-CSV-EXH",
+        idempotencyKey: idempotencyKey.trim(),
+        csvContent: csvText,
+      });
+      setIngestResult(
+        `Batch ${res.batchCode}: ${res.status.toUpperCase()} — ${res.acceptedRecords} accepted, ${res.rejectedRecords} rejected, ${res.duplicateRecords} duplicates.`
+      );
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "CSV ingestion failed.");
+    } finally {
+      setIngesting(false);
+    }
   };
 
   return (
     <ModuleFrame
       slug={slug}
-      title={slug === "data-ingestion" ? "Data Ingestion Pipelines" : "Data Sources & HRMS Integration"}
-      explanation="Manage HRMS, duty & deployment feeds, leave & recovery records, training schedules, and schema validation."
+      title={slug === "data-ingestion" ? "Operational Data Ingestion (Live)" : "Data Sources & Adapters"}
+      explanation="Controlled CSV ingestion with schema validation, duplicate detection, idempotency, and provenance tracking. External HRMS/duty systems are shown honestly as unconnected adapters."
       metrics={[
-        { label: "Connected Core Feeds", value: "4 / 4", hint: "P1 Wearable optional" },
-        { label: "Records (24h)", value: "10,189", hint: "Schema validated" },
-        { label: "Failed Jobs (24h)", value: "2", hint: "Leave Ledger retry queued" },
-        { label: "Pseudonymization", value: "Edge Gate", hint: "PII stripped pre-analytics" },
+        { label: "Registered Sources", value: String(sources.length), hint: "Live from PostgreSQL" },
+        { label: "External Connected", value: String(sources.filter((s) => s.isExternalConnected).length), hint: "Adapters only" },
+        { label: "Ingestion Batches", value: String(batches.length), hint: "Persisted history" },
+        { label: "Accepted Rows", value: String(sources.reduce((acc, s) => acc + s.acceptedRecords, 0)), hint: "Validated" },
       ]}
     >
       <div className="space-y-4">
-        {syncNote && (
-          <div className="rounded-lg p-3 bg-[#1D251D] border border-[#B4D477]/40 text-xs text-[#F1F2E9]">
-            {syncNote}
+        {error && (
+          <div className="rounded-lg p-3 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57]">
+            {error}
           </div>
         )}
-        <div className="space-y-3">
-          {DATA_SOURCES.map((src) => (
-            <div key={src.id} className="panel-surface rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <PlugZap className="w-4 h-4 text-[#B4D477]" />
-                  <span className="font-display text-sm font-semibold text-[#F1F2E9]">{src.name}</span>
-                  <span
-                    className={cn(
-                      "font-mono text-[10px] px-2 py-0.5 rounded border",
-                      src.connectionStatus === "Connected"
-                        ? "bg-[#8B9B62]/15 text-[#B4D477] border-[#8B9B62]/40"
-                        : src.connectionStatus === "Degraded"
-                          ? "bg-[#D69B48]/15 text-[#D69B48] border-[#D69B48]/40"
-                          : "bg-[#171E17] text-[#C2B99B] border-[rgba(180,195,155,0.2)]"
-                    )}
-                  >
-                    {src.connectionStatus}
-                  </span>
+        {ingestResult && (
+          <div className="rounded-lg p-3 bg-[#1D251D] border border-[#B4D477]/45 text-xs text-[#F1F2E9]">
+            {ingestResult}
+          </div>
+        )}
+
+        {/* Controlled CSV Ingestion Form */}
+        <form onSubmit={handleCsvIngest} className="panel-surface rounded-xl p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#B4D477]">
+              Controlled CSV Ingestion Adapter (SRC-CSV-EXH)
+            </span>
+            <button
+              type="button"
+              onClick={() => setIdempotencyKey(`exh-csv-${Date.now()}`)}
+              className="font-mono text-[10px] text-[#C2B99B] hover:underline cursor-pointer"
+            >
+              New Idempotency Key
+            </button>
+          </div>
+          <input
+            type="text"
+            value={idempotencyKey}
+            onChange={(e) => setIdempotencyKey(e.target.value)}
+            placeholder="Idempotency key"
+            className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] px-3 py-1.5 font-mono text-xs text-[#F1F2E9]"
+          />
+          <textarea
+            rows={4}
+            value={csvText}
+            onChange={(e) => setCsvText(e.target.value)}
+            className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] p-2.5 font-mono text-xs text-[#F1F2E9]"
+          />
+          <button
+            type="submit"
+            disabled={ingesting}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#B4D477] hover:bg-[#c5e28d] disabled:opacity-50 text-[#080B08] font-medium cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${ingesting ? "animate-spin" : ""}`} />
+            {ingesting ? "Validating & Ingesting..." : "Validate & Ingest CSV"}
+          </button>
+        </form>
+
+        {/* Registered Sources */}
+        <div className="space-y-2.5">
+          {loading ? (
+            <div className="panel-surface rounded-xl p-6 text-xs text-[#92998B]">Loading live source status...</div>
+          ) : sources.length === 0 ? (
+            <div className="panel-surface rounded-xl p-6 text-xs text-[#92998B]">No data sources registered yet.</div>
+          ) : (
+            sources.map((src) => (
+              <div key={src.sourceCode} className="panel-surface rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <PlugZap className="w-4 h-4 text-[#B4D477]" />
+                    <span className="font-display text-sm font-semibold text-[#F1F2E9]">{src.name}</span>
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded border bg-[#171E17] text-[#C2B99B] border-[rgba(180,195,155,0.2)]">
+                      {src.fieldState} · {src.qualityStatus}
+                    </span>
+                  </div>
+                  <div className="font-mono text-[11px] text-[#92998B]">
+                    {src.sourceCode} · {src.adapterType} · Accepted: {src.acceptedRecords} · Rejected: {src.rejectedRecords} · Duplicates: {src.duplicateRecords}
+                  </div>
                 </div>
-                <div className="font-mono text-[11px] text-[#92998B]">
-                  {src.category} · Last Sync: {src.lastSync} · Schema Valid: {src.schemaValid ? "YES" : "NO"} ·{" "}
-                  {src.recordsProcessed24h} records
-                </div>
+                <span className="font-mono text-[10px] text-[#92998B]">
+                  {src.isExternalConnected ? "External Live" : "Not Connected Externally"}
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => triggerSync(src.id, src.name)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#171E17] hover:bg-[#1D251D] border border-[rgba(180,195,155,0.24)] font-mono text-xs text-[#F1F2E9] cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 text-[#B4D477] ${syncingId === src.id ? "animate-spin" : ""}`} />
-                Test &amp; Sync
-              </button>
-            </div>
-          ))}
+            ))
+          )}
         </div>
+
+        {/* Ingestion Batch History */}
+        {batches.length > 0 && (
+          <div className="panel-surface rounded-xl p-4 space-y-2 text-xs">
+            <div className="font-mono text-[10px] uppercase text-[#B4D477]">Recent Ingestion Batches</div>
+            {batches.slice(0, 8).map((b) => (
+              <div key={b.batchCode} className="bg-[#171E17] rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[#F1F2E9]">
+                  {b.batchCode} · {b.sourceCode} · {b.status.toUpperCase()}
+                </span>
+                <span className="font-mono text-[11px] text-[#C2B99B]">
+                  {b.acceptedRecords} ok / {b.rejectedRecords} rej / {b.duplicateRecords} dup
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </ModuleFrame>
   );
 }
 
 export function DataQualityModule() {
+  const [dq, setDq] = useState<Awaited<ReturnType<typeof sakshamApi.fetchDataQuality>> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    sakshamApi
+      .fetchDataQuality()
+      .then(setDq)
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load data quality metrics."));
+  }, []);
+
   return (
     <ModuleFrame
       slug="data-quality"
-      title="Data Quality Monitoring"
-      explanation="Surface completeness, freshness, missing values, and failed ingestion jobs before any user interprets intelligence outputs."
+      title="Data Quality & Provenance (Calculated Live)"
+      explanation="Computed directly from persisted duty records, ingestion batches, and voluntary check-ins. Missing observations are explicitly marked — never treated as zero."
       metrics={[
-        { label: "Overall Completeness", value: "89.3%", hint: "Core operational feeds" },
-        { label: "Schema Validation", value: "100%", hint: "All 5 schemas passing" },
-        { label: "Freshness Alert", value: "1 Feed", hint: "Leave Ledger (190m)" },
-        { label: "Quality Gate", value: "Enforced", hint: "Limits low-data confidence" },
+        {
+          label: "Duty Records",
+          value: dq ? String(dq.datasets.dutyRecords.recordCount) : "—",
+          hint: dq ? `State: ${dq.datasets.dutyRecords.fieldState}` : "Loading",
+        },
+        {
+          label: "Duty Completeness",
+          value: dq?.datasets.dutyRecords.completenessPct != null ? `${dq.datasets.dutyRecords.completenessPct}%` : "Insufficient",
+          hint: dq?.datasets.dutyRecords.coverageEnd ? `Latest: ${dq.datasets.dutyRecords.coverageEnd}` : "No data",
+        },
+        {
+          label: "Wellness Check-Ins",
+          value: dq ? String(dq.datasets.wellnessCheckins.recordCount) : "—",
+          hint: dq ? `State: ${dq.datasets.wellnessCheckins.fieldState}` : "Loading",
+        },
+        {
+          label: "Registered Sources",
+          value: dq ? String(dq.sources.length) : "—",
+          hint: "Live calculated",
+        },
       ]}
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
-          <h2 className="font-display text-base font-semibold">Source-Level Completeness</h2>
-          <DataCompletenessChart sources={DATA_SOURCES} />
+      {error ? (
+        <div className="rounded-lg p-4 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57]">
+          {error}
         </div>
-        <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
-          <h2 className="font-display text-base font-semibold">Freshness &amp; Failed Job Diagnostics</h2>
-          <div className="space-y-2.5 text-xs">
-            {DATA_SOURCES.map((s) => (
-              <div key={s.id} className="bg-[#171E17] rounded-lg p-3 flex items-center justify-between">
-                <div>
-                  <div className="font-medium text-[#F1F2E9]">{s.name}</div>
-                  <div className="font-mono text-[10px] text-[#92998B]">
-                    Freshness: {s.freshnessMinutes}m · Failed jobs (24h): {s.failedJobs24h}
-                  </div>
+      ) : !dq ? (
+        <div className="panel-surface rounded-xl p-6 text-xs text-[#92998B]">Calculating live quality metrics...</div>
+      ) : (
+        <div className="space-y-3">
+          {dq.sources.map((s) => (
+            <div key={s.sourceCode} className="panel-surface rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <div className="font-medium text-[#F1F2E9]">{s.name}</div>
+                <div className="font-mono text-[10px] text-[#92998B] mt-0.5">
+                  State: {s.fieldState} · Status: {s.qualityStatus} · Freshness:{" "}
+                  {s.freshnessHours != null ? `${s.freshnessHours}h` : "No successful ingestion"}
                 </div>
-                <span className="font-mono text-[#B4D477]">{s.completenessPct}%</span>
               </div>
-            ))}
-          </div>
+              <div className="font-mono text-[11px] text-[#C2B99B]">
+                Validity: {s.validityPct != null ? `${s.validityPct}%` : "N/A"} · Dup:{" "}
+                {s.duplicateRatePct != null ? `${s.duplicateRatePct}%` : "N/A"} · Reliability:{" "}
+                {s.sourceReliabilityPct != null ? `${s.sourceReliabilityPct}%` : "N/A"}
+              </div>
+            </div>
+          ))}
         </div>
-      </div>
+      )}
     </ModuleFrame>
   );
 }
