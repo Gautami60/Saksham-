@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Lock, WifiOff } from "lucide-react";
 import { BrandEmblem } from "@/components/BrandEmblem";
@@ -26,6 +26,8 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const redirectedRef = useRef(false);
+  const submittingRef = useRef(false);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -42,7 +44,12 @@ function LoginForm() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && authenticated && currentUser) {
+    if (!authenticated) {
+      redirectedRef.current = false;
+      return;
+    }
+    if (!authLoading && authenticated && currentUser && !redirectedRef.current) {
+      redirectedRef.current = true;
       const safeNext = getSafeNextPath(searchParams?.get("next") ?? null);
       if (safeNext) {
         router.replace(safeNext);
@@ -55,6 +62,7 @@ function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrorMessage(null);
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       setErrorMessage("Browser is offline. Signing in requires a live network connection.");
@@ -64,6 +72,7 @@ function LoginForm() {
       setErrorMessage("Enter both username and password.");
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await login(username.trim(), password);
@@ -72,10 +81,15 @@ function LoginForm() {
       if (err instanceof ApiError && err.status === 429) {
         const wait = err.retryAfter ? ` Try again in ${err.retryAfter} seconds.` : " Please wait before retrying.";
         setErrorMessage(`Too many login attempts (HTTP 429).${wait}`);
+      } else if (err instanceof ApiError && err.status === 401) {
+        setErrorMessage("Invalid username or password.");
+      } else if (err instanceof ApiError && err.status >= 500) {
+        setErrorMessage(`Server error (HTTP ${err.status}): ${err.message}`);
       } else {
         setErrorMessage(err instanceof Error ? err.message : "Sign-in failed.");
       }
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

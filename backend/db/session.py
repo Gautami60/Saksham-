@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Generator
 from functools import lru_cache
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from config import get_settings
 
@@ -37,9 +39,13 @@ def get_engine() -> Engine:
         "future": True,
     }
     if db_url.startswith("postgresql"):
-        kwargs["pool_size"] = settings.db_pool_size
-        kwargs["max_overflow"] = settings.db_max_overflow
         kwargs["connect_args"] = {"connect_timeout": settings.db_connect_timeout_seconds}
+        # Avoid stale pooled connections across frozen serverless lambda instances
+        if os.getenv("VERCEL"):
+            kwargs["poolclass"] = NullPool
+        else:
+            kwargs["pool_size"] = settings.db_pool_size
+            kwargs["max_overflow"] = settings.db_max_overflow
     return create_engine(db_url, **kwargs)
 
 
@@ -62,15 +68,25 @@ def get_db() -> Generator[Session, None, None]:
         session.close()
 
 
+_last_db_error_type: str | None = None
+
+
 def check_database_ready() -> bool:
     """Execute lightweight readiness probe without leaking credentials or DSN."""
+    global _last_db_error_type
     try:
         with get_engine().connect() as conn:
             conn.execute(text("SELECT 1"))
+        _last_db_error_type = None
         return True
     except Exception as exc:
-        logger.error("Database readiness check failed: %s", type(exc).__name__)
+        _last_db_error_type = type(exc).__name__
+        logger.error("Database readiness check failed: %s", _last_db_error_type)
         return False
+
+
+def get_last_db_error_type() -> str | None:
+    return _last_db_error_type
 
 
 def dispose_engine() -> None:

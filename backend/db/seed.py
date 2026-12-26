@@ -71,9 +71,20 @@ def _upsert_personnel(db: Session, spec: dict, assigned_officer_id: uuid.UUID) -
     return record
 
 
-def _upsert_user(db: Session, username: str, password_env: str, **attrs) -> User:
+def _upsert_user(
+    db: Session,
+    username: str,
+    password_env: str,
+    *,
+    sync_passwords: bool = False,
+    **attrs,
+) -> User:
     existing = db.scalar(select(User).where(User.username == username))
     if existing:
+        if sync_passwords:
+            raw_password = _require_env_password(password_env)
+            existing.password_hash = _hash_password(raw_password)
+            db.flush()
         return existing
     raw_password = _require_env_password(password_env)
     user = User(
@@ -88,7 +99,12 @@ def _upsert_user(db: Session, username: str, password_env: str, **attrs) -> User
     return user
 
 
-def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[str, int]:
+def run_seed(
+    db: Session,
+    *,
+    allow_production_override: bool = False,
+    sync_passwords: bool = False,
+) -> dict[str, int]:
     settings = get_settings()
     if settings.is_production and not allow_production_override:
         raise RuntimeError("Refusing to run synthetic demo seed when ENV=production.")
@@ -124,6 +140,7 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
         db,
         username="wo.alpha",
         password_env="DEMO_PASSWORD_WELFARE_A",
+        sync_passwords=sync_passwords,
         role="welfare_officer",
         actor_code="WO-ALPHA-04",
         display_name="Welfare Officer Alpha (Synthetic)",
@@ -133,6 +150,7 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
         db,
         username="wo.bravo",
         password_env="DEMO_PASSWORD_WELFARE_B",
+        sync_passwords=sync_passwords,
         role="welfare_officer",
         actor_code="WO-BRAVO-09",
         display_name="Welfare Officer Bravo (Synthetic)",
@@ -142,6 +160,7 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
         db,
         username="commander.sector",
         password_env="DEMO_PASSWORD_COMMANDER",
+        sync_passwords=sync_passwords,
         role="commander",
         actor_code="CMD-SECTOR-02",
         display_name="Sector Commander (Aggregate Only)",
@@ -151,6 +170,7 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
         db,
         username="clinical.occ",
         password_env="DEMO_PASSWORD_CLINICAL",
+        sync_passwords=sync_passwords,
         role="clinical_professional",
         actor_code="OCC-CLIN-11",
         display_name="Occupational Clinical Specialist (Synthetic)",
@@ -160,6 +180,7 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
         db,
         username="admin.sys",
         password_env="DEMO_PASSWORD_ADMIN",
+        sync_passwords=sync_passwords,
         role="system_admin",
         actor_code="SYS-OPS-01",
         display_name="System Administrator (No Wellness Access)",
@@ -169,6 +190,7 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
         db,
         username="ml.gov",
         password_env="DEMO_PASSWORD_ML_GOV",
+        sync_passwords=sync_passwords,
         role="ml_governance",
         actor_code="GOV-ML-03",
         display_name="ML & Data Governance Officer (Synthetic)",
@@ -283,6 +305,7 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
         db,
         username="personnel.alpha",
         password_env="DEMO_PASSWORD_PERSONNEL_A",
+        sync_passwords=sync_passwords,
         role="personnel",
         actor_code="IND-8841-K",
         display_name="Personnel Alpha (Synthetic Self-View)",
@@ -293,6 +316,7 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
         db,
         username="personnel.bravo",
         password_env="DEMO_PASSWORD_PERSONNEL_B",
+        sync_passwords=sync_passwords,
         role="personnel",
         actor_code="IND-7402-K",
         display_name="Personnel Bravo (Synthetic Self-View)",
@@ -563,10 +587,12 @@ def run_seed(db: Session, *, allow_production_override: bool = False) -> dict[st
 
 
 def main() -> None:
+    sync_passwords = "--sync-passwords" in sys.argv[1:]
     session_factory = get_session_factory()
     with session_factory() as db:
-        counts = run_seed(db)
-        print("SAKSHAM synthetic seed completed (idempotent):", counts)
+        counts = run_seed(db, sync_passwords=sync_passwords)
+        mode = " (passwords synced)" if sync_passwords else ""
+        print(f"SAKSHAM synthetic seed completed (idempotent){mode}:", counts)
 
 
 if __name__ == "__main__":

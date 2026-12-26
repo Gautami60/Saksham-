@@ -17,7 +17,7 @@ if _BACKEND_DIR not in sys.path:
     sys.path.insert(0, _BACKEND_DIR)
 
 from config import get_settings, validate_runtime_settings
-from db.session import check_database_ready, dispose_engine
+from db.session import check_database_ready, dispose_engine, get_last_db_error_type
 from services.analytics_features import router as analytics_router
 from services.device_integration import router as device_router
 from services.governance_audit import router as governance_router
@@ -50,9 +50,15 @@ app = FastAPI(
     redoc_url=None if settings.is_production else "/redoc",
 )
 
+_cors_origins = [o for o in settings.cors_allow_origins if o != "*"]
+if settings.env == "development":
+    for _dev_origin in ("http://127.0.0.1:3000", "http://localhost:3000"):
+        if _dev_origin not in _cors_origins:
+            _cors_origins.append(_dev_origin)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_allow_origins,
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization", "X-CSRF-Token", "X-Correlation-ID"],
@@ -76,11 +82,16 @@ async def attach_security_and_correlation_headers(request: Request, call_next):
 @app.exception_handler(Exception)
 async def safe_unhandled_exception_handler(request: Request, exc: Exception):
     correlation_id = getattr(request.state, "correlation_id", str(uuid.uuid4()))
+    err_type = type(exc).__name__
     # Log only exception class + correlation ID — never request bodies or credentials
-    logger.error("Unhandled error [%s] %s %s: %s", correlation_id, request.method, request.url.path, type(exc).__name__)
+    logger.error("Unhandled error [%s] %s %s: %s", correlation_id, request.method, request.url.path, err_type)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error.", "correlationId": correlation_id},
+        content={
+            "detail": "Internal server error.",
+            "type": err_type,
+            "correlationId": correlation_id,
+        },
     )
 
 
@@ -96,9 +107,13 @@ def gateway_health():
 @app.get("/api/v1/health/ready")
 def gateway_readiness():
     if not check_database_ready():
+        body: dict[str, str] = {"status": "unavailable", "database": "unreachable"}
+        err_type = get_last_db_error_type()
+        if err_type:
+            body["type"] = err_type
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={"status": "unavailable", "database": "unreachable"},
+            content=body,
         )
     return {"status": "ready", "database": "reachable"}
 

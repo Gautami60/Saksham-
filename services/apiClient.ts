@@ -91,8 +91,10 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
   if (!res.ok) {
     let detail = `Request failed with status ${res.status}`;
     try {
-      const body = (await res.json()) as { detail?: string };
-      if (body?.detail) detail = body.detail;
+      const body = (await res.json()) as { detail?: string; type?: string; correlationId?: string };
+      if (body?.detail) {
+        detail = body.type ? `${body.detail} (${body.type})` : body.detail;
+      }
     } catch {
       // keep default detail
     }
