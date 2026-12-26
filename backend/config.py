@@ -8,7 +8,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(_REPO_ROOT / ".env")
+_ENV_PATH = _REPO_ROOT / ".env"
+if not os.getenv("VERCEL") and _ENV_PATH.exists():
+    load_dotenv(_ENV_PATH)
 
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
@@ -21,7 +23,7 @@ def _parse_origins(raw: str | None) -> list[str]:
     origins: list[str] = []
     if raw:
         for item in raw.split(","):
-            cleaned = item.strip().rstrip("/")
+            cleaned = item.strip().strip('"').strip("'").rstrip("/")
             if cleaned:
                 origins.append(cleaned)
     for env_url in (os.getenv("VERCEL_URL"), os.getenv("VERCEL_BRANCH_URL")):
@@ -60,6 +62,27 @@ class Settings:
     @property
     def is_production(self) -> bool:
         return self.env == "production"
+
+
+def collect_runtime_issues(settings: Settings) -> list[str]:
+    """Return safe, non-disclosing rule codes for invalid production settings."""
+    if not settings.is_production:
+        return []
+
+    issues: list[str] = []
+    if not settings.database_url:
+        issues.append("database_url_missing")
+    if not settings.cookie_secure:
+        issues.append("cookie_secure_not_true")
+    if settings.allow_demo_seed:
+        issues.append("allow_demo_seed_true")
+    if not settings.cors_allow_origins:
+        issues.append("cors_origins_empty")
+    for origin in settings.cors_allow_origins:
+        if origin == "*" or "localhost" in origin or "127.0.0.1" in origin:
+            if "cors_wildcard_or_localhost" not in issues:
+                issues.append("cors_wildcard_or_localhost")
+    return issues
 
 
 def validate_runtime_settings(settings: Settings) -> None:

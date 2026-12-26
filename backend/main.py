@@ -16,7 +16,7 @@ _BACKEND_DIR = str(Path(__file__).resolve().parent)
 if _BACKEND_DIR not in sys.path:
     sys.path.insert(0, _BACKEND_DIR)
 
-from config import get_settings, validate_runtime_settings
+from config import collect_runtime_issues, get_settings
 from db.session import check_database_ready, dispose_engine, get_last_db_error_type
 from services.analytics_features import router as analytics_router
 from services.device_integration import router as device_router
@@ -33,11 +33,19 @@ from services.wellness import router as wellness_router
 
 logger = logging.getLogger("saksham.gateway")
 settings = get_settings()
+_startup_issues: list[str] = []
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    validate_runtime_settings(settings)
+    global _startup_issues
+    try:
+        _startup_issues = collect_runtime_issues(settings)
+        if _startup_issues:
+            logger.error("Startup configuration issues detected: %s", ",".join(_startup_issues))
+    except Exception as exc:
+        _startup_issues = [f"startup_error:{type(exc).__name__}"]
+        logger.error("Unexpected startup validation error: %s", type(exc).__name__)
     yield
     dispose_engine()
 
@@ -69,7 +77,13 @@ app.add_middleware(
 async def attach_security_and_correlation_headers(request: Request, call_next):
     request_id = request.headers.get("X-Correlation-ID", str(uuid.uuid4()))[:64]
     request.state.correlation_id = request_id
-    response = await call_next(request)
+    if _startup_issues and request.url.path != "/api/v1/health":
+        response = JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": "Server configuration error.", "issues": list(_startup_issues)},
+        )
+    else:
+        response = await call_next(request)
     response.headers["X-Correlation-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -97,11 +111,14 @@ async def safe_unhandled_exception_handler(request: Request, exc: Exception):
 
 @app.get("/api/v1/health")
 def gateway_health():
-    return {
+    body: dict[str, object] = {
         "status": "healthy",
         "architecture": "modular-monolith",
         "mounted_services": 12,
     }
+    if _startup_issues:
+        body["startupIssues"] = list(_startup_issues)
+    return body
 
 
 @app.get("/api/v1/health/ready")
