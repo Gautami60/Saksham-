@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Generator
 from functools import lru_cache
 
@@ -11,13 +12,20 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from config import get_settings
 
+logger = logging.getLogger("saksham.db")
+
 
 def _normalize_database_url(url: str) -> str:
-    if not url:
+    cleaned = (url or "").strip()
+    if not cleaned:
         raise RuntimeError(
             "DATABASE_URL is not configured. Set DATABASE_URL in your environment or .env file."
         )
-    return url
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg://" + cleaned[len("postgres://") :]
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+    return cleaned
 
 
 @lru_cache(maxsize=1)
@@ -60,7 +68,8 @@ def check_database_ready() -> bool:
         with get_engine().connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
-    except Exception:
+    except Exception as exc:
+        logger.error("Database readiness check failed: %s", type(exc).__name__)
         return False
 
 

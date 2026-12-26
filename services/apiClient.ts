@@ -27,10 +27,12 @@ export interface AuthenticatedUser {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  retryAfter: string | null;
+  constructor(status: number, message: string, retryAfter: string | null = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -94,7 +96,7 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
     } catch {
       // keep default detail
     }
-    throw new ApiError(res.status, detail);
+    throw new ApiError(res.status, detail, res.headers.get("retry-after"));
   }
 
   return (await res.json()) as T;

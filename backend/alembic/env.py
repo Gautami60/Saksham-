@@ -15,6 +15,7 @@ if BACKEND_DIR not in sys.path:
 
 from config import get_settings
 from db.base import Base
+from db.session import _normalize_database_url
 from db import models  # noqa: F401 - register metadata
 
 config = context.config
@@ -24,7 +25,8 @@ if config.config_file_name is not None:
 
 settings = get_settings()
 if settings.migration_database_url:
-    config.set_main_option("sqlalchemy.url", settings.migration_database_url.replace("%", "%%"))
+    normalized_url = _normalize_database_url(settings.migration_database_url)
+    config.set_main_option("sqlalchemy.url", normalized_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

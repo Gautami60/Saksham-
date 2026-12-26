@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi import HTTPException
 
@@ -49,10 +50,29 @@ def run_task05_tests() -> None:
     assert "env" not in health
     assert "database_url" not in str(health).lower()
 
-    # 3. Readiness probe fails cleanly (503) without leaking DSN when DB is unconfigured/unreachable
-    ready = gateway_readiness()
-    assert ready.status_code == 503
-    assert b"postgresql" not in ready.body.lower()
+    # 3. Readiness probe returns 503 without leaking DSN when DB is unreachable, and 200 dict when ready
+    with patch("main.check_database_ready", return_value=False):
+        ready = gateway_readiness()
+        assert ready.status_code == 503
+        assert b"postgresql" not in ready.body.lower()
+    with patch("main.check_database_ready", return_value=True):
+        assert gateway_readiness() == {"status": "ready", "database": "reachable"}
+
+    # 3b. Cloud PostgreSQL URL normalization preserves query params (e.g. sslmode=require)
+    from db.session import _normalize_database_url
+
+    assert (
+        _normalize_database_url("postgres://u:p@host.neon.tech/db?sslmode=require")
+        == "postgresql+psycopg://u:p@host.neon.tech/db?sslmode=require"
+    )
+    assert (
+        _normalize_database_url("postgresql://u:p@db.supabase.co:5432/postgres?sslmode=require")
+        == "postgresql+psycopg://u:p@db.supabase.co:5432/postgres?sslmode=require"
+    )
+    assert (
+        _normalize_database_url("postgresql+psycopg://u:p@127.0.0.1:5432/saksham")
+        == "postgresql+psycopg://u:p@127.0.0.1:5432/saksham"
+    )
 
     # 4. Login sliding-window rate limiter enforces 429
     _reset_login_rate_limits()

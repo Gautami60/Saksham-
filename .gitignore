@@ -10,4 +10,18 @@ node_modules/
 
 # Environment files
 .env
+.env.*
+backend/.env
 .env.example
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# TypeScript build info
+tsconfig.tsbuildinfo
+
+# Playwright artifacts
+test-results/
+playwright-report/

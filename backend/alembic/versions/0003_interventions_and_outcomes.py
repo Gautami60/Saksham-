@@ -23,7 +23,12 @@ def upgrade() -> None:
         schema="public",
     )
 
-    op.drop_constraint("ck_review_cases_valid_review_status", "review_cases", schema="public", type_="check")
+    op.drop_constraint(
+        op.f("ck_review_cases_valid_review_status"),
+        "review_cases",
+        schema="public",
+        type_="check",
+    )
     op.create_check_constraint(
         "valid_review_status",
         "review_cases",
@@ -34,7 +39,7 @@ def upgrade() -> None:
     )
 
     op.drop_constraint(
-        "ck_intervention_decisions_valid_decision_status",
+        op.f("ck_intervention_decisions_valid_decision_status"),
         "intervention_decisions",
         schema="public",
         type_="check",
@@ -166,4 +171,30 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("outcome_measurements", schema="public")
     op.drop_table("interventions", schema="public")
+    op.drop_constraint(
+        op.f("ck_intervention_decisions_valid_decision_status"),
+        "intervention_decisions",
+        schema="public",
+        type_="check",
+    )
+    op.create_check_constraint(
+        "valid_decision_status",
+        "intervention_decisions",
+        "status IN ('Pending Human Review', 'Accepted', 'Modified', 'Rejected', "
+        "'No Intervention Required', 'Follow-up Scheduled', 'Completed')",
+        schema="public",
+    )
+    op.drop_constraint(
+        op.f("ck_review_cases_valid_review_status"),
+        "review_cases",
+        schema="public",
+        type_="check",
+    )
+    op.create_check_constraint(
+        "valid_review_status",
+        "review_cases",
+        "status IN ('Pending Human Review', 'Accepted', 'Modified', 'Rejected', "
+        "'No Intervention Required', 'Follow-up Scheduled', 'Completed')",
+        schema="public",
+    )
     op.drop_column("intervention_decisions", "evidence_ref", schema="public")
