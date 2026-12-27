@@ -7,6 +7,7 @@ import { BrandEmblem } from "@/components/BrandEmblem";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { useSakshamSession } from "@/hooks/useSakshamSession";
+import "./dashboard-theme.css";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -22,9 +23,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (authLoading || !authenticated) {
     return (
-      <div className="min-h-screen bg-[#080B08] text-[#F1F2E9] flex flex-col items-center justify-center gap-3">
-        <BrandEmblem size={42} animated />
-        <span className="font-mono text-xs text-[#92998B] tracking-widest uppercase">
+      <div className="saksham-workspace min-h-screen flex flex-col items-center justify-center gap-3">
+        <BrandEmblem size={34} />
+        <span className="font-mono text-xs text-[#7f8b96] tracking-wider uppercase">
           {authLoading ? "Verifying server session..." : "Redirecting to sign-in..."}
         </span>
       </div>
@@ -32,7 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#080B08] text-[#F1F2E9]">
+    <div className="saksham-workspace min-h-screen flex">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Topbar />
@@ -40,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <motion.div
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.2 }}
           >
             {children}
           </motion.div>

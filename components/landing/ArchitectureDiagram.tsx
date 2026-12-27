@@ -1,37 +1,36 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowDown, Database, Layers, Lock, Server, Smartphone, X } from "lucide-react";
+import { ArrowDown, Database, Layers, Lock, RotateCcw, Server, Smartphone } from "lucide-react";
 import { ARCHITECTURE_NODES } from "@/lib/syntheticData";
 import type { ArchitectureNode } from "@/types/saksham";
 import { cn } from "@/lib/utils";
 
 const LAYER_META: { layer: 1 | 2 | 3 | 4 | 5; title: string; subtitle: string; icon: React.ReactNode }[] = [
-  { layer: 1, title: "Layer 1 — Experience", subtitle: "Role-scoped clients & offline-first mobile", icon: <Smartphone className="w-4 h-4 text-[#B4D477]" /> },
-  { layer: 2, title: "Layer 2 — API & Security", subtitle: "Unified gateway, RBAC/ABAC & consent gate", icon: <Lock className="w-4 h-4 text-[#B4D477]" /> },
-  { layer: 3, title: "Layer 3 — Domain Microservices", subtitle: "12 bounded domain services with clear ownership", icon: <Layers className="w-4 h-4 text-[#B4D477]" /> },
-  { layer: 4, title: "Layer 4 — Data & Intelligence", subtitle: "Domain-segregated stores & model registry", icon: <Database className="w-4 h-4 text-[#C2B99B]" /> },
-  { layer: 5, title: "Layer 5 — External Integrations", subtitle: "HRMS, duty rosters, leave feeds & optional P1 devices", icon: <Server className="w-4 h-4 text-[#8B9B62]" /> },
+  { layer: 1, title: "Experience", subtitle: "Role-scoped web UI and offline-capable field view", icon: <Smartphone className="w-4 h-4 text-[#7EB899]" /> },
+  { layer: 2, title: "FastAPI entry & security", subtitle: "Single FastAPI app: auth, CSRF, RBAC/ABAC, and consent checks", icon: <Lock className="w-4 h-4 text-[#7EB899]" /> },
+  { layer: 3, title: "Domain-oriented routers", subtitle: "12 logical router modules inside one modular monolith", icon: <Layers className="w-4 h-4 text-[#8EC97A]" /> },
+  { layer: 4, title: "Shared PostgreSQL & logic", subtitle: "Logical schemas (identity and public) plus rules-based engine", icon: <Database className="w-4 h-4 text-[#929D97]" /> },
+  { layer: 5, title: "External integrations (planned)", subtitle: "Controlled CSV/JSON today; external adapters planned", icon: <Server className="w-4 h-4 text-[#5D6963]" /> },
 ];
 
 export function ArchitectureDiagram() {
-  const [selectedNode, setSelectedNode] = useState<ArchitectureNode>(ARCHITECTURE_NODES[4]); // API Gateway default
+  const [selectedNode, setSelectedNode] = useState<ArchitectureNode>(ARCHITECTURE_NODES[4]);
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-      {/* Layered Diagram */}
-      <div className="xl:col-span-8 space-y-3">
+      <div className="xl:col-span-8 space-y-2.5">
         {LAYER_META.map((lm, layerIdx) => {
           const nodes = ARCHITECTURE_NODES.filter((n) => n.layer === lm.layer);
           return (
             <React.Fragment key={lm.layer}>
-              <div className="panel-surface rounded-xl p-4 transition-colors hover:border-[rgba(180,212,119,0.28)]">
+              <div className="bg-[#0B100F] border border-[rgba(162,184,174,0.14)] rounded-md p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2">
                     {lm.icon}
-                    <span className="font-display text-sm font-semibold text-[#F1F2E9]">{lm.title}</span>
+                    <span className="font-display text-sm font-semibold text-[#ECEEE8]">{lm.title}</span>
                   </div>
-                  <span className="font-mono text-[11px] text-[#92998B]">{lm.subtitle}</span>
+                  <span className="text-xs text-[#929D97]">{lm.subtitle}</span>
                 </div>
 
                 <div
@@ -54,24 +53,26 @@ export function ArchitectureDiagram() {
                         type="button"
                         onClick={() => setSelectedNode(node)}
                         className={cn(
-                          "text-left rounded-lg p-2.5 border transition-all cursor-pointer group",
+                          "text-left rounded-[4px] p-2.5 border transition-colors cursor-pointer",
                           active
-                            ? "bg-[#1D251D] border-[#B4D477] shadow-[0_0_20px_rgba(180,212,119,0.12)]"
-                            : "bg-[#171E17]/75 border-[rgba(180,195,155,0.14)] hover:border-[#8B9B62]/60 hover:bg-[#1D251D]/70"
+                            ? "bg-[#17201D] border-[#7EB899] text-[#ECEEE8]"
+                            : "bg-[#111816] border-[rgba(162,184,174,0.12)] hover:border-[rgba(126,184,153,0.45)]"
                         )}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="font-mono text-[9px] uppercase tracking-wider text-[#8B9B62]">
-                            {node.shortTag}
-                          </span>
+                          <span className="text-[10px] text-[#929D97]">{node.shortTag}</span>
                           <span
                             className={cn(
-                              "h-1.5 w-1.5 rounded-full transition-colors",
-                              active ? "bg-[#B4D477]" : "bg-[#65744A]/60 group-hover:bg-[#8B9B62]"
+                              "h-1.5 w-1.5 rounded-full shrink-0",
+                              active
+                                ? "bg-[#8EC97A]"
+                                : lm.layer === 5
+                                  ? "bg-[#5D6963]"
+                                  : "bg-[#3F7D63]"
                             )}
                           />
                         </div>
-                        <div className="text-xs font-medium text-[#F1F2E9] mt-1 leading-snug">{node.name}</div>
+                        <div className="text-xs font-medium text-[#ECEEE8] mt-1 leading-snug">{node.name}</div>
                       </button>
                     );
                   })}
@@ -80,16 +81,16 @@ export function ArchitectureDiagram() {
 
               {layerIdx < LAYER_META.length - 1 && (
                 <div className="flex items-center justify-center py-0.5">
-                  <div className="flex items-center gap-2 px-3 py-0.5 rounded-full bg-[#101510] border border-[rgba(180,195,155,0.14)]">
-                    <ArrowDown className="w-3 h-3 text-[#8B9B62] animate-pulse" />
-                    <span className="font-mono text-[9px] text-[#92998B] uppercase tracking-widest">
+                  <div className="flex items-center gap-2 px-3 py-0.5 rounded-[4px] bg-[#080C0B] border border-[rgba(162,184,174,0.12)]">
+                    <ArrowDown className="w-3 h-3 text-[#7EB899]" />
+                    <span className="text-[11px] text-[#929D97]">
                       {layerIdx === 0
-                        ? "TLS 1.3 · Authenticated REST"
+                        ? "Authenticated REST (same-origin / HTTPS)"
                         : layerIdx === 1
-                          ? "ABAC Scoped Service Calls"
+                          ? "In-process router dispatch (RBAC/ABAC)"
                           : layerIdx === 2
-                            ? "Segregated Persistence"
-                            : "Normalized Ingestion Adapters"}
+                            ? "Shared PostgreSQL (identity / public)"
+                            : "Planned external adapters (CSV today)"}
                     </span>
                   </div>
                 </div>
@@ -100,35 +101,32 @@ export function ArchitectureDiagram() {
       </div>
 
       {/* Inspector Panel */}
-      <div className="xl:col-span-4 xl:sticky xl:top-24 panel-elevated rounded-xl p-5 space-y-4 border border-[rgba(180,212,119,0.28)]">
-        <div className="flex items-start justify-between gap-3 border-b border-[rgba(180,195,155,0.14)] pb-3">
+      <aside className="xl:col-span-4 xl:sticky xl:top-24 bg-[#111816] rounded-md p-5 space-y-4 border border-[rgba(162,184,174,0.22)]">
+        <div className="flex items-start justify-between gap-3 border-b border-[rgba(162,184,174,0.14)] pb-3">
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B4D477]">
-              {selectedNode.layerName}
-            </div>
-            <h3 className="font-display text-lg font-semibold text-[#F1F2E9] mt-1">{selectedNode.name}</h3>
-            <span className="inline-block font-mono text-[10px] text-[#C2B99B] mt-1 px-2 py-0.5 rounded bg-[#101510] border border-[rgba(180,195,155,0.16)]">
+            <div className="text-xs text-[#7EB899]">{selectedNode.layerName}</div>
+            <h3 className="font-display text-lg font-semibold text-[#ECEEE8] mt-1">{selectedNode.name}</h3>
+            <span className="inline-block font-mono text-[11px] text-[#929D97] mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#080C0B] border border-[rgba(162,184,174,0.14)]">
               {selectedNode.protocol}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setSelectedNode(ARCHITECTURE_NODES[4])}
-            className="p-1.5 rounded-md text-[#92998B] hover:text-[#F1F2E9] hover:bg-[#101510]"
-            title="Reset to API Gateway"
+            className="p-1.5 rounded-[4px] text-[#929D97] hover:text-[#ECEEE8] hover:bg-[#17201D] cursor-pointer"
+            title="Reset to FastAPI Entry"
+            aria-label="Reset inspector to FastAPI Entry"
           >
-            <X className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4" />
           </button>
         </div>
 
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#92998B] mb-2">
-            Service Responsibilities
-          </div>
+          <div className="text-xs text-[#929D97] mb-2">Responsibilities</div>
           <ul className="space-y-2">
             {selectedNode.responsibilities.map((item, idx) => (
-              <li key={idx} className="text-xs text-[#F1F2E9]/90 flex items-start gap-2 leading-relaxed">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#B4D477] mt-1.5 shrink-0" />
+              <li key={idx} className="text-xs text-[#ECEEE8]/90 flex items-start gap-2 leading-relaxed">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7EB899] mt-1.5 shrink-0" />
                 <span>{item}</span>
               </li>
             ))}
@@ -136,26 +134,19 @@ export function ArchitectureDiagram() {
         </div>
 
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#92998B] mb-2">
-            Data Exchanged
-          </div>
+          <div className="text-xs text-[#929D97] mb-2">Data exchanged</div>
           <div className="flex flex-wrap gap-1.5">
             {selectedNode.dataExchanged.map((d, idx) => (
               <span
                 key={idx}
-                className="font-mono text-[10px] px-2 py-1 rounded bg-[#101510] text-[#C2B99B] border border-[rgba(180,195,155,0.16)]"
+                className="font-mono text-[11px] px-2 py-1 rounded-[4px] bg-[#080C0B] text-[#929D97] border border-[rgba(162,184,174,0.14)]"
               >
                 {d}
               </span>
             ))}
           </div>
         </div>
-
-        <div className="pt-2 border-t border-[rgba(180,195,155,0.12)] font-mono text-[10px] text-[#92998B]">
-          Click any node across Layers 1–5 to inspect service boundaries and data contracts.
-        </div>
-      </div>
+      </aside>
     </div>
   );
 }
-

@@ -3,9 +3,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+/**
+ * Interactive Elevation-Heatmap 3D Terrain Field.
+ * - Multi-tone elevation gradient: deep slate teal valleys -> mineral green slopes -> olive -> amber ridge peaks
+ * - Smooth damped cursor parallax on pointer devices (disabled on touch / reduced-motion)
+ * - Scroll-linked camera travel/zoom across the terrain ridge
+ * - Clean IntersectionObserver pause offscreen + static SVG contour fallback
+ */
 export function TerrainHeroCanvas() {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [webglFailed, setWebglFailed] = useState(false);
+  const [fallbackMode, setFallbackMode] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -16,127 +23,164 @@ export function TerrainHeroCanvas() {
       window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    if (prefersReducedMotion) {
+      setFallbackMode(true);
+      return;
+    }
+
+    const isTouchDevice =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(hover: none)").matches;
+
     let renderer: THREE.WebGLRenderer | null = null;
     let animationId = 0;
     let isVisible = true;
 
     try {
-      const width = container.clientWidth || 800;
-      const height = container.clientHeight || 600;
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight;
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-      camera.position.set(0, 0.4, 6.2);
+      scene.fog = new THREE.FogExp2(0x060908, 0.068);
 
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+      camera.position.set(0, 3.6, 8.2);
+      camera.lookAt(0, -0.25, 0);
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       container.appendChild(renderer.domElement);
 
-      const group = new THREE.Group();
-      scene.add(group);
+      const terrainGroup = new THREE.Group();
+      scene.add(terrainGroup);
 
-      // 1. Displaced Topographic Sphere (Wireframe Contours)
-      const sphereGeo = new THREE.IcosahedronGeometry(1.85, 5);
-      const posAttr = sphereGeo.attributes.position;
-      const v = new THREE.Vector3();
+      // 1. Multi-tone vertex-colored elevation wireframe mesh
+      const planeGeo = new THREE.PlaneGeometry(13.5, 11.0, 88, 70);
+      planeGeo.rotateX(-Math.PI / 2);
+
+      const posAttr = planeGeo.attributes.position;
+      const colors = new Float32Array(posAttr.count * 3);
+
+      const colDeep = new THREE.Color(0x144554); // deep slate-teal valley
+      const colMid = new THREE.Color(0x3a8261);  // desaturated mineral green
+      const colHigh = new THREE.Color(0x7fa668); // muted sage-olive
+      const colPeak = new THREE.Color(0xc78d4a); // restrained warm amber ridge
+      const tmp = new THREE.Color();
+
+      const ridgePoints: number[] = [];
+      const ridgeColors: number[] = [];
+
       for (let i = 0; i < posAttr.count; i++) {
-        v.fromBufferAttribute(posAttr, i);
-        const ridge =
-          Math.sin(v.x * 2.7 + 0.4) * Math.cos(v.y * 2.4) * 0.14 +
-          Math.sin(v.z * 3.1 - v.x * 1.5) * 0.08;
-        v.normalize().multiplyScalar(1.85 + ridge);
-        posAttr.setXYZ(i, v.x, v.y, v.z);
-      }
-      sphereGeo.computeVertexNormals();
+        const x = posAttr.getX(i);
+        const z = posAttr.getZ(i);
+        const dist = Math.hypot(x * 0.85, z);
+        const envelope = Math.max(0, 1 - Math.pow(dist / 6.2, 2.2));
 
-      const wireframeMat = new THREE.MeshBasicMaterial({
-        color: 0x65744a,
+        const ridge =
+          Math.sin(x * 0.62 + 0.3) * Math.cos(z * 0.58 - 0.2) * 1.15 +
+          Math.sin(x * 1.35 - z * 0.95) * 0.42 +
+          Math.cos(x * 2.1 + z * 1.7) * 0.16;
+
+        const h = (ridge + 0.55) * envelope - 0.75;
+        posAttr.setY(i, h);
+
+        // Normalize height roughly to [0, 1] for color ramp
+        const t = Math.max(0, Math.min(1, (h + 0.85) / 2.25));
+        if (t < 0.38) {
+          tmp.copy(colDeep).lerp(colMid, t / 0.38);
+        } else if (t < 0.74) {
+          tmp.copy(colMid).lerp(colHigh, (t - 0.38) / 0.36);
+        } else {
+          tmp.copy(colHigh).lerp(colPeak, (t - 0.74) / 0.26);
+        }
+
+        colors[i * 3] = tmp.r;
+        colors[i * 3 + 1] = tmp.g;
+        colors[i * 3 + 2] = tmp.b;
+
+        if (envelope > 0.25 && t > 0.58 && i % 11 === 0) {
+          ridgePoints.push(x, h + 0.04, z);
+          ridgeColors.push(tmp.r * 1.15, tmp.g * 1.15, tmp.b * 1.1);
+        }
+      }
+
+      planeGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      planeGeo.computeVertexNormals();
+
+      const wireMat = new THREE.MeshBasicMaterial({
+        vertexColors: true,
         wireframe: true,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.46,
       });
-      const terrainMesh = new THREE.Mesh(sphereGeo, wireframeMat);
-      group.add(terrainMesh);
+      const terrainMesh = new THREE.Mesh(planeGeo, wireMat);
+      terrainGroup.add(terrainMesh);
 
-      // Inner dark solid core for depth occlusion
-      const coreGeo = new THREE.SphereGeometry(1.72, 32, 32);
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: 0x0b0f0b,
-        transparent: true,
-        opacity: 0.9,
-      });
-      group.add(new THREE.Mesh(coreGeo, coreMat));
-
-      // 2. Radar orbital rings
-      const ringGeo1 = new THREE.RingGeometry(2.35, 2.37, 96);
-      const ringMat1 = new THREE.MeshBasicMaterial({
-        color: 0x8b9b62,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.35,
-      });
-      const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
-      ring1.rotation.x = Math.PI / 2.4;
-      group.add(ring1);
-
-      const ringGeo2 = new THREE.RingGeometry(2.72, 2.735, 96);
-      const ringMat2 = new THREE.MeshBasicMaterial({
-        color: 0xc2b99b,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.2,
-      });
-      const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
-      ring2.rotation.x = Math.PI / 1.9;
-      ring2.rotation.y = Math.PI / 6;
-      group.add(ring2);
-
-      // 3. Glowing telemetry data points on the sphere surface
-      const pointCount = 42;
-      const pointPositions = new Float32Array(pointCount * 3);
-      for (let i = 0; i < pointCount; i++) {
-        const phi = Math.acos(1 - (2 * (i + 0.5)) / pointCount);
-        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-        const r = 1.96;
-        pointPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        pointPositions[i * 3 + 1] = r * Math.cos(phi);
-        pointPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-      }
+      // 2. Subtle luminous ridge points
       const pointsGeo = new THREE.BufferGeometry();
-      pointsGeo.setAttribute("position", new THREE.BufferAttribute(pointPositions, 3));
+      pointsGeo.setAttribute("position", new THREE.Float32BufferAttribute(ridgePoints, 3));
+      pointsGeo.setAttribute("color", new THREE.Float32BufferAttribute(ridgeColors, 3));
       const pointsMat = new THREE.PointsMaterial({
-        color: 0xb4d477,
+        vertexColors: true,
         size: 0.065,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.82,
       });
-      const dataPoints = new THREE.Points(pointsGeo, pointsMat);
-      group.add(dataPoints);
+      terrainGroup.add(new THREE.Points(pointsGeo, pointsMat));
 
-      // 4. Delicate ambient particles
-      const dustCount = 160;
-      const dustPos = new Float32Array(dustCount * 3);
-      for (let i = 0; i < dustCount; i++) {
-        dustPos[i * 3] = (Math.random() - 0.5) * 10;
-        dustPos[i * 3 + 1] = (Math.random() - 0.5) * 7;
-        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 6;
-      }
-      const dustGeo = new THREE.BufferGeometry();
-      dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-      const dustMat = new THREE.PointsMaterial({
-        color: 0x92998b,
-        size: 0.025,
+      // 3. Concentric horizon azimuth rings around terrain
+      const ringGeo1 = new THREE.RingGeometry(4.85, 4.88, 128);
+      ringGeo1.rotateX(-Math.PI / 2);
+      const ringMat1 = new THREE.MeshBasicMaterial({
+        color: 0x3f7d63,
+        side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.22,
       });
-      const dust = new THREE.Points(dustGeo, dustMat);
-      scene.add(dust);
+      const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
+      ring1.position.y = -0.78;
+      terrainGroup.add(ring1);
 
-      const handleResize = () => {
+      const ringGeo2 = new THREE.RingGeometry(5.65, 5.67, 128);
+      ringGeo2.rotateX(-Math.PI / 2);
+      const ringMat2 = new THREE.MeshBasicMaterial({
+        color: 0x929d97,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.14,
+      });
+      const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
+      ring2.position.y = -0.82;
+      terrainGroup.add(ring2);
+
+      // Pointer & scroll target state (damped smoothly in RAF)
+      let targetMouseX = 0;
+      let targetMouseY = 0;
+      let currentMouseX = 0;
+      let currentMouseY = 0;
+      let targetScroll = 0;
+      let currentScroll = 0;
+
+      const onPointerMove = (e: PointerEvent) => {
+        if (isTouchDevice) return;
+        targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      };
+
+      const onScroll = () => {
+        targetScroll = Math.min(1.4, Math.max(0, window.scrollY / Math.max(window.innerHeight, 1)));
+      };
+
+      const onResize = () => {
         if (!container || !renderer) return;
-        const w = container.clientWidth || 800;
-        const h = container.clientHeight || 600;
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
@@ -146,44 +190,54 @@ export function TerrainHeroCanvas() {
         (entries) => {
           isVisible = entries[0]?.isIntersecting ?? true;
         },
-        { threshold: 0.05 }
+        { threshold: 0.02 }
       );
       observer.observe(container);
 
-      window.addEventListener("resize", handleResize);
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onResize);
 
       let t = 0;
-      const renderLoop = () => {
-        animationId = requestAnimationFrame(renderLoop);
+      const render = () => {
+        animationId = requestAnimationFrame(render);
         if (!isVisible || !renderer) return;
-        if (!prefersReducedMotion) {
-          t += 0.004;
-          group.rotation.y = t * 0.45;
-          group.rotation.x = Math.sin(t * 0.35) * 0.08;
-          ring1.rotation.z = t * 0.5;
-          ring2.rotation.z = -t * 0.3;
-          dust.rotation.y = -t * 0.08;
-        }
+
+        t += 0.0022;
+
+        // Smooth interpolation (damping)
+        currentMouseX += (targetMouseX - currentMouseX) * 0.045;
+        currentMouseY += (targetMouseY - currentMouseY) * 0.045;
+        currentScroll += (targetScroll - currentScroll) * 0.06;
+
+        // Controlled camera travel across ridge on scroll + gentle cursor parallax
+        camera.position.x = currentMouseX * 0.95;
+        camera.position.y = 3.6 - currentScroll * 1.45 - currentMouseY * 0.35;
+        camera.position.z = 8.2 - currentScroll * 3.1;
+        camera.lookAt(currentMouseX * 0.2, -0.25 + currentScroll * 0.2, 0);
+
+        terrainGroup.rotation.y = Math.sin(t * 0.45) * 0.14 + currentMouseX * 0.07;
+        ring1.rotation.z = t * 0.2;
+        ring2.rotation.z = -t * 0.12;
+
         renderer.render(scene, camera);
       };
-      renderLoop();
+      render();
 
       return () => {
         cancelAnimationFrame(animationId);
         observer.disconnect();
-        window.removeEventListener("resize", handleResize);
-        sphereGeo.dispose();
-        wireframeMat.dispose();
-        coreGeo.dispose();
-        coreMat.dispose();
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onResize);
+        planeGeo.dispose();
+        wireMat.dispose();
+        pointsGeo.dispose();
+        pointsMat.dispose();
         ringGeo1.dispose();
         ringMat1.dispose();
         ringGeo2.dispose();
         ringMat2.dispose();
-        pointsGeo.dispose();
-        pointsMat.dispose();
-        dustGeo.dispose();
-        dustMat.dispose();
         if (renderer) {
           renderer.dispose();
           if (renderer.domElement.parentNode === container) {
@@ -192,19 +246,18 @@ export function TerrainHeroCanvas() {
         }
       };
     } catch {
-      setWebglFailed(true);
+      setFallbackMode(true);
     }
   }, []);
 
-  if (webglFailed) {
+  if (fallbackMode) {
     return (
-      <div className="w-full h-full flex items-center justify-center opacity-70">
-        <svg viewBox="0 0 400 400" className="w-[340px] h-[340px] sm:w-[460px] sm:h-[460px]">
-          <circle cx="200" cy="200" r="165" stroke="rgba(139,155,98,0.28)" strokeWidth="1" fill="none" strokeDasharray="6 6" />
-          <circle cx="200" cy="200" r="125" stroke="rgba(180,212,119,0.22)" strokeWidth="1" fill="none" />
-          <circle cx="200" cy="200" r="85" stroke="rgba(194,185,155,0.2)" strokeWidth="1" fill="none" />
-          <ellipse cx="200" cy="200" rx="165" ry="54" stroke="rgba(139,155,98,0.22)" strokeWidth="1" fill="none" />
-          <ellipse cx="200" cy="200" rx="54" ry="165" stroke="rgba(139,155,98,0.22)" strokeWidth="1" fill="none" />
+      <div className="w-full h-full flex items-center justify-center opacity-55" aria-hidden="true">
+        <svg viewBox="0 0 800 420" className="w-full max-w-4xl h-auto">
+          <path d="M0 300 Q180 200 360 250 T800 210" stroke="rgba(63,125,99,0.45)" fill="none" strokeWidth="1.2" />
+          <path d="M0 260 Q210 150 400 215 T800 175" stroke="rgba(127,166,104,0.38)" fill="none" strokeWidth="1.1" />
+          <path d="M0 220 Q190 115 390 175 T800 135" stroke="rgba(199,141,74,0.28)" fill="none" strokeWidth="1" />
+          <path d="M0 340 Q240 245 450 285 T800 260" stroke="rgba(20,69,84,0.5)" fill="none" strokeWidth="1.2" />
         </svg>
       </div>
     );
@@ -212,4 +265,3 @@ export function TerrainHeroCanvas() {
 
   return <div ref={containerRef} className="w-full h-full" aria-hidden="true" />;
 }
-

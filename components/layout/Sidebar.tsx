@@ -113,16 +113,18 @@ export function Sidebar() {
     const collapsed = !isMobileDrawer && sidebarCollapsed;
 
     return (
-      <div className="flex flex-col h-full bg-[#101510] border-r border-[rgba(180,195,155,0.16)] select-none">
+      <div className="flex flex-col h-full bg-[#080d14]/90 backdrop-blur-md border-r border-[rgba(236,234,228,0.12)] select-none">
         {/* Top Brand + Collapse Control */}
-        <div className="h-16 px-3.5 flex items-center justify-between border-b border-[rgba(180,195,155,0.14)] shrink-0">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-[rgba(236,234,228,0.12)] shrink-0">
           <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-            <BrandEmblem size={30} animated={false} />
+            <BrandEmblem size={24} />
             {!collapsed && (
               <div className="flex flex-col leading-none">
-                <span className="font-display text-sm font-semibold tracking-[0.2em] text-[#F1F2E9]">SAKSHAM</span>
-                <span className="font-mono text-[8px] tracking-[0.14em] text-[#92998B] mt-1 uppercase">
-                  Welfare Intel
+                <span className="ws-wordmark text-[15px]">
+                  SAK<em>SHAM</em>
+                </span>
+                <span className="font-mono text-[8.5px] tracking-[0.16em] text-[#7f8b96] mt-1 uppercase">
+                  Welfare Intelligence
                 </span>
               </div>
             )}
@@ -132,7 +134,7 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
-              className="p-1.5 rounded-md text-[#92998B] hover:text-[#F1F2E9] hover:bg-[#171E17]"
+              className="p-1.5 rounded-md text-[#7f8b96] hover:text-[#eceae4] hover:bg-[#0e151d]"
               aria-label="Close navigation menu"
             >
               <X className="w-4 h-4" />
@@ -141,7 +143,7 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="p-1.5 rounded-md text-[#92998B] hover:text-[#F1F2E9] hover:bg-[#171E17] transition-colors cursor-pointer"
+              className="p-1.5 rounded-md text-[#7f8b96] hover:text-[#eceae4] hover:bg-[#0e151d] transition-colors cursor-pointer"
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
@@ -164,7 +166,7 @@ export function Sidebar() {
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.id)}
-                    className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-mono uppercase tracking-[0.16em] text-[#92998B] hover:text-[#C2B99B] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between px-2 py-1 text-[10px] font-mono uppercase tracking-[0.16em] text-[#7f8b96] hover:text-[#94a3b8] transition-colors cursor-pointer"
                   >
                     <span>
                       {group.code}. {group.title}
@@ -174,7 +176,7 @@ export function Sidebar() {
                     />
                   </button>
                 ) : (
-                  <div className="h-px bg-[rgba(180,195,155,0.12)] mx-2 my-2" />
+                  <div className="h-px bg-[rgba(236,234,228,0.12)] mx-2 my-2" />
                 )}
 
                 {(collapsed || isOpen) && (
@@ -195,34 +197,34 @@ export function Sidebar() {
                           onClick={() => isMobileDrawer && setMobileNavOpen(false)}
                           title={collapsed ? label : undefined}
                           className={cn(
-                            "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-all",
+                            "group relative flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-[12.5px] transition-all",
                             collapsed && "justify-center px-0",
                             isActive
-                              ? "bg-[#1D251D] text-[#F1F2E9] border border-[rgba(180,212,119,0.34)] shadow-[inset_2px_0_0_#B4D477]"
-                              : "text-[#92998B] hover:text-[#F1F2E9] hover:bg-[#171E17] border border-transparent"
+                              ? "ws-nav-active"
+                              : "text-[#9aa5b1] hover:text-[#eceae4] hover:bg-[rgba(20,30,41,0.72)] border border-transparent"
                           )}
                         >
                           <Icon
                             className={cn(
                               "w-4 h-4 shrink-0 transition-colors",
-                              isActive ? "text-[#B4D477]" : "text-[#8B9B62] group-hover:text-[#B4D477]"
+                              isActive ? "text-[#38b87c]" : "text-[#7f8b96] group-hover:text-[#42c9d8]"
                             )}
                           />
-                          {!collapsed && <span className="truncate flex-1 font-medium">{label}</span>}
+                          {!collapsed && <span className="leading-snug flex-1 font-normal">{label}</span>}
                           {!collapsed && badge && (
                             <span
                               className={cn(
                                 "font-mono text-[9px] px-1.5 py-0.5 rounded border shrink-0",
                                 badge === "P1 · OPT"
-                                  ? "bg-[#171E17] text-[#C2B99B] border-[rgba(180,195,155,0.2)]"
-                                  : "bg-[#D69B48]/15 text-[#D69B48] border-[#D69B48]/40"
+                                  ? "bg-[#0e151d] text-[#94a3b8] border-[rgba(236,234,228,0.2)]"
+                                  : "bg-[#e88b3a]/15 text-[#e88b3a] border-[#e88b3a]/40"
                               )}
                             >
                               {badge}
                             </span>
                           )}
                           {collapsed && (
-                            <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute left-14 z-50 whitespace-nowrap rounded-md bg-[#1D251D] border border-[rgba(180,212,119,0.35)] px-2.5 py-1 text-[11px] text-[#F1F2E9] shadow-lg">
+                            <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity absolute left-14 z-50 whitespace-nowrap rounded-md bg-[#141e29] border border-[rgba(56,184,124,0.35)] px-2.5 py-1 text-[11px] text-[#eceae4] shadow-lg">
                               {label}
                             </span>
                           )}
@@ -237,21 +239,21 @@ export function Sidebar() {
         </nav>
 
         {/* Bottom Compact User Profile & Secure Session Indicator */}
-        <div className="p-3 border-t border-[rgba(180,195,155,0.14)] bg-[#080B08]/60 space-y-2 shrink-0">
+        <div className="p-3.5 pb-5 border-t border-[rgba(236,234,228,0.12)] bg-[#05080d]/70 space-y-2.5 shrink-0">
           {!collapsed ? (
             <>
               <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-[#1D251D] border border-[rgba(180,212,119,0.3)] flex items-center justify-center font-mono text-[11px] font-semibold text-[#B4D477] shrink-0">
+                <div className="h-8 w-8 rounded-lg bg-[#141e29] border border-[rgba(56,184,124,0.3)] flex items-center justify-center font-mono text-[11px] font-semibold text-[#38b87c] shrink-0">
                   {roleMeta.actorCode.slice(0, 2)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-medium text-[#F1F2E9] truncate">{roleMeta.label}</div>
-                  <div className="font-mono text-[10px] text-[#92998B] truncate">{roleMeta.actorCode}</div>
+                  <div className="text-xs font-medium text-[#eceae4] truncate">{roleMeta.label}</div>
+                  <div className="font-mono text-[10px] text-[#7f8b96] truncate">{roleMeta.actorCode}</div>
                 </div>
               </div>
-              <div className="flex items-center justify-between px-2 py-1 rounded bg-[#101510] border border-[rgba(180,195,155,0.14)] font-mono text-[9px] text-[#8B9B62]">
+              <div className="flex items-center justify-between px-2 py-1 rounded bg-[#0a121a] border border-[rgba(236,234,228,0.14)] font-mono text-[9px] text-[#42c9d8]">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#B4D477] animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#38b87c] animate-pulse" />
                   ABAC SESSION ACTIVE
                 </span>
                 <Lock className="w-3 h-3" />
@@ -259,10 +261,10 @@ export function Sidebar() {
             </>
           ) : (
             <div className="flex flex-col items-center gap-1.5" title={`${roleMeta.label} (${roleMeta.actorCode})`}>
-              <div className="h-8 w-8 rounded-lg bg-[#1D251D] border border-[rgba(180,212,119,0.3)] flex items-center justify-center font-mono text-[11px] text-[#B4D477]">
+              <div className="h-8 w-8 rounded-lg bg-[#141e29] border border-[rgba(56,184,124,0.3)] flex items-center justify-center font-mono text-[11px] text-[#38b87c]">
                 {roleMeta.actorCode.slice(0, 2)}
               </div>
-              <span className="h-1.5 w-1.5 rounded-full bg-[#B4D477]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#38b87c]" />
             </div>
           )}
         </div>
@@ -276,7 +278,7 @@ export function Sidebar() {
       <aside
         className={cn(
           "hidden lg:block shrink-0 transition-all duration-200 h-screen sticky top-0 z-30",
-          sidebarCollapsed ? "w-[68px]" : "w-[272px]"
+          sidebarCollapsed ? "w-[68px]" : "w-[280px]"
         )}
       >
         {renderContent(false)}

@@ -237,13 +237,13 @@ export function MobileFieldExperience() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080B08] text-[#F1F2E9] bg-tactical-grid flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-[#060908] text-[#ECEEE8] bg-tactical-grid flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-[440px] flex items-center justify-between mb-4 text-xs font-mono text-[#92998B]">
         <Link href="/dashboard" className="inline-flex items-center gap-1.5 hover:text-[#B4D477]">
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Platform
         </Link>
-        <span className="text-[#C2B99B]">OFFLINE-FIRST FIELD APP</span>
+        <span className="text-[#C2B99B]">OFFLINE-CAPABLE FIELD VIEW</span>
       </div>
 
       <div className="w-full max-w-[440px] rounded-[28px] bg-[#101510] border border-[rgba(180,212,119,0.28)] shadow-[0_24px_80px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col min-h-[720px] max-h-[840px]">
@@ -364,7 +364,7 @@ export function MobileFieldExperience() {
                 <div>• Authorized voluntary wellness check-ins</div>
                 <div>• Operational duty-record entry (System Admin sync)</div>
                 <div className="pt-1 text-[#8B9B62]">
-                  Auth tokens, passwords, and cookies are never stored in IndexedDB.
+                  Browser encryption (AES-GCM) is used where available; duty records fall back to plaintext if Web Crypto is unavailable. Wellness check-ins refuse unencrypted storage. Auth tokens, passwords, and cookies are never stored in IndexedDB.
                 </div>
               </div>
 

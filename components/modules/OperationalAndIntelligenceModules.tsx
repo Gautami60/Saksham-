@@ -27,9 +27,79 @@ import {
 } from "@/lib/syntheticData";
 import { cn, getWelfareStateBadgeClass } from "@/lib/utils";
 
+function PersonnelUnavailableNotice({
+  authLoading,
+  authenticated,
+  lastError,
+  missingMatchId,
+}: {
+  authLoading: boolean;
+  authenticated: boolean;
+  lastError: string | null;
+  missingMatchId?: string | null;
+}) {
+  if (authLoading) {
+    return (
+      <div className="panel-surface rounded-lg p-6 text-sm text-[#929d97] font-mono">
+        Loading authorized personnel records...
+      </div>
+    );
+  }
+  if (!authenticated) {
+    return (
+      <div className="panel-surface rounded-lg p-6 space-y-2 border border-[rgba(217,75,67,0.32)]">
+        <div className="font-mono text-xs uppercase tracking-wider text-[#d94b43]">
+          Authentication Required
+        </div>
+        <p className="text-sm text-[#929d97]">
+          Sign in with an authorized account to view permitted personnel records.
+        </p>
+      </div>
+    );
+  }
+  if (lastError) {
+    return (
+      <div className="panel-surface rounded-lg p-6 space-y-2 border border-[rgba(217,75,67,0.32)]">
+        <div className="font-mono text-xs uppercase tracking-wider text-[#d94b43]">
+          Data Unavailable
+        </div>
+        <p className="text-sm text-[#929d97]">{lastError}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="panel-surface rounded-lg p-6 space-y-2 border border-[rgba(232,139,58,0.28)]">
+      <div className="font-mono text-xs uppercase tracking-wider text-[#e88b3a]">
+        No Personnel Record Available
+      </div>
+      <p className="text-sm text-[#929d97]">
+        {missingMatchId
+          ? `No authorized personnel record matched "${missingMatchId}".`
+          : "No personnel records are currently assigned or permitted for this account."}
+      </p>
+    </div>
+  );
+}
+
 export function MyWelfareModule() {
-  const { personnel, wellnessHistory } = useSakshamSession();
-  const selfProfile = personnel[2] || personnel[0]; // IND-8841 Baseline synthetic self view
+  const { personnel, wellnessHistory, authLoading, authenticated, lastError } = useSakshamSession();
+  const selfProfile = personnel[2] || personnel[0];
+
+  if (!selfProfile) {
+    return (
+      <ModuleFrame
+        slug="my-welfare"
+        title="My Welfare Overview"
+        explanation="Your private, consent-governed operational recovery overview. Command cannot view your voluntary wellness self-reports."
+      >
+        <PersonnelUnavailableNotice
+          authLoading={authLoading}
+          authenticated={authenticated}
+          lastError={lastError}
+        />
+      </ModuleFrame>
+    );
+  }
 
   return (
     <ModuleFrame
@@ -45,7 +115,7 @@ export function MyWelfareModule() {
       actionsSlot={
         <Link
           href="/modules/wellness-intelligence"
-          className="px-3.5 py-2 rounded-lg bg-[#B4D477] text-[#080B08] font-medium text-xs"
+          className="px-3.5 py-2 rounded-lg bg-[#38b87c] text-[#05080d] font-medium text-xs"
         >
           Submit Voluntary Check-In
         </Link>
@@ -57,7 +127,7 @@ export function MyWelfareModule() {
         </div>
         <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
           <h2 className="font-display text-base font-semibold">My Recovery Trajectory</h2>
-          <p className="text-[11px] text-[#C2B99B]">{RECOVERY_DEBT_NOTICE}</p>
+          <p className="text-[11px] text-[#94a3b8]">{RECOVERY_DEBT_NOTICE}</p>
           <RecoveryTrajectoryChart data={RECOVERY_TRAJECTORY_SERIES} />
         </div>
       </div>
@@ -107,21 +177,21 @@ export function PersonnelDirectoryModule() {
       ]}
       filtersSlot={
         <>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.16)] flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-[#92998B]" />
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.16)] flex-1 min-w-[200px]">
+            <Search className="w-3.5 h-3.5 text-[#7f8b96]" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search pseudonym ID, unit cohort, or role..."
-              className="bg-transparent text-xs text-[#F1F2E9] w-full focus:outline-none"
+              className="bg-transparent text-xs text-[#eceae4] w-full focus:outline-none"
             />
           </div>
           <select
             value={stateFilter}
             onChange={(e) => setStateFilter(e.target.value)}
             aria-label="Filter by welfare state"
-            className="px-3 py-1.5 rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.16)] text-xs font-mono text-[#F1F2E9]"
+            className="px-3 py-1.5 rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.16)] text-xs font-mono text-[#eceae4]"
           >
             <option value="ALL">All States</option>
             <option value="Priority Review">Priority Review</option>
@@ -133,7 +203,7 @@ export function PersonnelDirectoryModule() {
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as "duty" | "debt" | "completeness")}
             aria-label="Sort personnel"
-            className="px-3 py-1.5 rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.16)] text-xs font-mono text-[#F1F2E9]"
+            className="px-3 py-1.5 rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.16)] text-xs font-mono text-[#eceae4]"
           >
             <option value="debt">Sort: Recovery Debt Index</option>
             <option value="duty">Sort: 7d Duty Hours</option>
@@ -143,7 +213,7 @@ export function PersonnelDirectoryModule() {
       }
     >
       {filtered.length === 0 ? (
-        <div className="panel-surface rounded-xl p-8 text-center text-sm text-[#92998B]">
+        <div className="panel-surface rounded-xl p-8 text-center text-sm text-[#7f8b96]">
           No pseudonymous profiles match your current filter criteria.
         </div>
       ) : (
@@ -151,25 +221,25 @@ export function PersonnelDirectoryModule() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#171E17] border-b border-[rgba(180,195,155,0.16)] font-mono text-[10px] uppercase text-[#92998B]">
+                <tr className="bg-[#0e151d] border-b border-[rgba(236,234,228,0.16)] font-mono text-[10px] uppercase text-[#7f8b96]">
                   <th className="py-3 px-4">Pseudonym ID</th>
                   <th className="py-3 px-3">Unit Cohort</th>
                   <th className="py-3 px-3">7d Duty / Night (14d)</th>
                   <th className="py-3 px-3">Welfare State</th>
-                  <th className="py-3 px-3">Trajectory &amp; Confidence</th>
+                  <th className="py-3 px-3">Trajectory &amp; Sufficiency</th>
                   <th className="py-3 px-3">Completeness</th>
                   <th className="py-3 px-4 text-right">Profile</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[rgba(180,195,155,0.1)]">
+              <tbody className="divide-y divide-[rgba(236,234,228,0.1)]">
                 {filtered.map((p) => (
-                  <tr key={p.pseudonymId} className="hover:bg-[#171E17]/60">
-                    <td className="py-3 px-4 font-mono text-[#F1F2E9]">{p.pseudonymId}</td>
+                  <tr key={p.pseudonymId} className="hover:bg-[#0e151d]/60">
+                    <td className="py-3 px-4 font-mono text-[#eceae4]">{p.pseudonymId}</td>
                     <td className="py-3 px-3">
-                      <div className="text-[#F1F2E9]">{p.unitCohort}</div>
-                      <div className="text-[11px] text-[#92998B]">{p.roleCategory}</div>
+                      <div className="text-[#eceae4]">{p.unitCohort}</div>
+                      <div className="text-[11px] text-[#7f8b96]">{p.roleCategory}</div>
                     </td>
-                    <td className="py-3 px-3 font-mono text-[#C2B99B]">
+                    <td className="py-3 px-3 font-mono text-[#94a3b8]">
                       {p.dutyDuration7dHours}h · {p.nightDutyCount14d} nights
                     </td>
                     <td className="py-3 px-3">
@@ -182,15 +252,15 @@ export function PersonnelDirectoryModule() {
                         {p.welfareOutput.currentState}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-[#C2B99B]">
+                    <td className="py-3 px-3 text-[#94a3b8]">
                       {p.welfareOutput.trajectory} · {p.welfareOutput.confidence}
                     </td>
-                    <td className="py-3 px-3 font-mono text-[#B4D477]">{p.welfareOutput.evidenceCompleteness}%</td>
+                    <td className="py-3 px-3 font-mono text-[#38b87c]">{p.welfareOutput.evidenceCompleteness}%</td>
                     <td className="py-3 px-4 text-right">
                       <Link
                         href={`/modules/personnel-profile?id=${encodeURIComponent(p.pseudonymId)}`}
                         onClick={() => setSelectedPersonnelId(p.pseudonymId)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#1D251D] border border-[rgba(180,212,119,0.28)] text-[#B4D477] font-mono text-[10px] hover:bg-[#253025]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#141e29] border border-[rgba(56,184,124,0.28)] text-[#38b87c] font-mono text-[10px] hover:bg-[#182431]"
                       >
                         <Eye className="w-3 h-3" />
                         Inspect
@@ -209,10 +279,42 @@ export function PersonnelDirectoryModule() {
 
 export function PersonnelProfileModule() {
   const searchParams = useSearchParams();
-  const { personnel, selectedPersonnelId, setSelectedPersonnelId } = useSakshamSession();
+  const {
+    personnel,
+    selectedPersonnelId,
+    setSelectedPersonnelId,
+    authLoading,
+    authenticated,
+    lastError,
+  } = useSakshamSession();
   const queryId = searchParams?.get("id");
   const activeId = queryId || selectedPersonnelId;
   const profile = personnel.find((p) => p.pseudonymId === activeId) || personnel[0];
+
+  if (!profile) {
+    return (
+      <ModuleFrame
+        slug="personnel-profile"
+        title="Personnel Context"
+        explanation="Pseudonymous individual intelligence view combining operational exposure, personal baseline sufficiency, and human review status."
+        actionsSlot={
+          <Link
+            href="/modules/human-review"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#38b87c] text-[#05080d] text-xs font-medium"
+          >
+            Open Human Review Queue <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        }
+      >
+        <PersonnelUnavailableNotice
+          authLoading={authLoading}
+          authenticated={authenticated}
+          lastError={lastError}
+          missingMatchId={activeId}
+        />
+      </ModuleFrame>
+    );
+  }
 
   return (
     <ModuleFrame
@@ -221,12 +323,12 @@ export function PersonnelProfileModule() {
       explanation="Pseudonymous individual intelligence view combining operational exposure, personal baseline sufficiency, and human review status."
       filtersSlot={
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] text-[#92998B]">Select Pseudonym:</span>
+          <span className="font-mono text-[11px] text-[#7f8b96]">Select Pseudonym:</span>
           <select
             value={profile.pseudonymId}
             onChange={(e) => setSelectedPersonnelId(e.target.value)}
             aria-label="Select personnel pseudonym"
-            className="px-3 py-1.5 rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.2)] text-xs font-mono text-[#F1F2E9]"
+            className="px-3 py-1.5 rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.2)] text-xs font-mono text-[#eceae4]"
           >
             {personnel.map((p) => (
               <option key={p.pseudonymId} value={p.pseudonymId}>
@@ -239,7 +341,7 @@ export function PersonnelProfileModule() {
       actionsSlot={
         <Link
           href="/modules/human-review"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#65744A] text-[#080B08] text-xs font-medium"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#38b87c] text-[#05080d] text-xs font-medium"
         >
           Open Human Review Queue <ArrowRight className="w-3.5 h-3.5" />
         </Link>
@@ -252,31 +354,31 @@ export function PersonnelProfileModule() {
           <div className="panel-surface rounded-xl p-5 space-y-3">
             <h2 className="font-display text-base font-semibold">Operational &amp; Recovery Context</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-              <div className="bg-[#171E17] p-3 rounded-lg">
-                <div className="font-mono text-[10px] text-[#92998B]">DEPLOYMENT</div>
-                <div className="font-medium text-[#F1F2E9] mt-1">
+              <div className="bg-[#0e151d] p-3 rounded-lg">
+                <div className="font-mono text-[10px] text-[#7f8b96]">DEPLOYMENT</div>
+                <div className="font-medium text-[#eceae4] mt-1">
                   {profile.deploymentCategory} ({profile.deploymentDays}d)
                 </div>
               </div>
-              <div className="bg-[#171E17] p-3 rounded-lg">
-                <div className="font-mono text-[10px] text-[#92998B]">CONSECUTIVE DUTY</div>
-                <div className="font-medium text-[#D69B48] mt-1">{profile.consecutiveDutyDays} days</div>
+              <div className="bg-[#0e151d] p-3 rounded-lg">
+                <div className="font-mono text-[10px] text-[#7f8b96]">CONSECUTIVE DUTY</div>
+                <div className="font-medium text-[#e88b3a] mt-1">{profile.consecutiveDutyDays} days</div>
               </div>
-              <div className="bg-[#171E17] p-3 rounded-lg">
-                <div className="font-mono text-[10px] text-[#92998B]">TRAINING LOAD</div>
-                <div className="font-medium text-[#F1F2E9] mt-1">{profile.trainingLoadLevel}</div>
+              <div className="bg-[#0e151d] p-3 rounded-lg">
+                <div className="font-mono text-[10px] text-[#7f8b96]">TRAINING LOAD</div>
+                <div className="font-medium text-[#eceae4] mt-1">{profile.trainingLoadLevel}</div>
               </div>
-              <div className="bg-[#171E17] p-3 rounded-lg">
-                <div className="font-mono text-[10px] text-[#92998B]">AVG REST (7D)</div>
-                <div className="font-medium text-[#B4D477] mt-1">{profile.restHoursAvg7d} hrs</div>
+              <div className="bg-[#0e151d] p-3 rounded-lg">
+                <div className="font-mono text-[10px] text-[#7f8b96]">AVG REST (7D)</div>
+                <div className="font-medium text-[#38b87c] mt-1">{profile.restHoursAvg7d} hrs</div>
               </div>
-              <div className="bg-[#171E17] p-3 rounded-lg">
-                <div className="font-mono text-[10px] text-[#92998B]">CONSENT STATUS</div>
-                <div className="font-medium text-[#F1F2E9] mt-1">{profile.consentActive ? "Active" : "Opted Out"}</div>
+              <div className="bg-[#0e151d] p-3 rounded-lg">
+                <div className="font-mono text-[10px] text-[#7f8b96]">CONSENT STATUS</div>
+                <div className="font-medium text-[#eceae4] mt-1">{profile.consentActive ? "Active" : "Opted Out"}</div>
               </div>
-              <div className="bg-[#171E17] p-3 rounded-lg">
-                <div className="font-mono text-[10px] text-[#92998B]">P1 WEARABLE</div>
-                <div className="font-medium text-[#C2B99B] mt-1">
+              <div className="bg-[#0e151d] p-3 rounded-lg">
+                <div className="font-mono text-[10px] text-[#7f8b96]">P1 WEARABLE</div>
+                <div className="font-medium text-[#94a3b8] mt-1">
                   {profile.wearableLinked ? "Optional Opt-In" : "Not Enrolled (Optional)"}
                 </div>
               </div>
@@ -286,7 +388,7 @@ export function PersonnelProfileModule() {
 
         <div className="lg:col-span-5 panel-surface rounded-xl p-5 space-y-3">
           <h2 className="font-display text-base font-semibold">Recovery Trajectory</h2>
-          <p className="text-[11px] text-[#C2B99B]">{RECOVERY_DEBT_NOTICE}</p>
+          <p className="text-[11px] text-[#94a3b8]">{RECOVERY_DEBT_NOTICE}</p>
           <RecoveryTrajectoryChart data={RECOVERY_TRAJECTORY_SERIES} />
         </div>
       </div>
@@ -295,9 +397,26 @@ export function PersonnelProfileModule() {
 }
 
 export function PersonalBaselinesModule() {
-  const { personnel } = useSakshamSession();
-  const [selectedId, setSelectedId] = useState(personnel[0].pseudonymId);
+  const { personnel, authLoading, authenticated, lastError } = useSakshamSession();
+  const [selectedId, setSelectedId] = useState(personnel[0]?.pseudonymId ?? "");
   const p = personnel.find((item) => item.pseudonymId === selectedId) || personnel[0];
+
+  if (!p) {
+    return (
+      <ModuleFrame
+        slug="personal-baselines"
+        title="Personal Baseline Engine"
+        explanation="Distinguishes individual 90-day personal patterns from unit cohort averages so natural variation is never misread."
+      >
+        <PersonnelUnavailableNotice
+          authLoading={authLoading}
+          authenticated={authenticated}
+          lastError={lastError}
+          missingMatchId={selectedId || null}
+        />
+      </ModuleFrame>
+    );
+  }
 
   return (
     <ModuleFrame
@@ -305,7 +424,7 @@ export function PersonalBaselinesModule() {
       title="Personal Baseline Engine"
       explanation="Distinguishes individual 90-day personal patterns from unit cohort averages so natural variation is never misread."
       metrics={[
-        { label: "Baseline Confidence", value: p.baselineConfidence, hint: `${p.dataSufficiencyPct}% data sufficiency` },
+        { label: "Baseline Sufficiency", value: p.baselineConfidence, hint: `${p.dataSufficiencyPct}% data sufficiency` },
         { label: "Personal Rest Baseline", value: "6.8 hrs", hint: `Current 7d: ${p.restHoursAvg7d} hrs` },
         { label: "Personal Night-Shift Rhythm", value: "4 / 14d", hint: `Current 14d: ${p.nightDutyCount14d} shifts` },
         { label: "Cohort Reference", value: "Aggregate Only", hint: "Never used for ranking" },
@@ -315,7 +434,7 @@ export function PersonalBaselinesModule() {
           value={selectedId}
           onChange={(e) => setSelectedId(e.target.value)}
           aria-label="Select profile for baseline"
-          className="px-3 py-1.5 rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.2)] text-xs font-mono text-[#F1F2E9]"
+          className="px-3 py-1.5 rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.2)] text-xs font-mono text-[#eceae4]"
         >
           {personnel.map((item) => (
             <option key={item.pseudonymId} value={item.pseudonymId}>
@@ -334,14 +453,14 @@ export function PersonalBaselinesModule() {
               { metric: "Night-Duty Exposure (14d)", baseline: "4 shifts", current: `${p.nightDutyCount14d} shifts`, delta: `${p.nightDutyCount14d - 4 >= 0 ? "+" : ""}${p.nightDutyCount14d - 4}` },
               { metric: "Inter-Shift Rest Window", baseline: "6.8 hrs", current: `${p.restHoursAvg7d} hrs`, delta: `${(p.restHoursAvg7d - 6.8).toFixed(1)}h` },
             ].map((row) => (
-              <div key={row.metric} className="bg-[#171E17] rounded-lg p-3.5 flex items-center justify-between border border-[rgba(180,195,155,0.12)]">
+              <div key={row.metric} className="bg-[#0e151d] rounded-lg p-3.5 flex items-center justify-between border border-[rgba(236,234,228,0.12)]">
                 <div>
-                  <div className="font-medium text-[#F1F2E9]">{row.metric}</div>
-                  <div className="font-mono text-[10px] text-[#92998B] mt-0.5">Personal 90d Baseline: {row.baseline}</div>
+                  <div className="font-medium text-[#eceae4]">{row.metric}</div>
+                  <div className="font-mono text-[10px] text-[#7f8b96] mt-0.5">Personal 90d Baseline: {row.baseline}</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-mono text-sm text-[#C2B99B]">{row.current}</div>
-                  <div className="font-mono text-[10px] text-[#D69B48]">{row.delta} vs self</div>
+                  <div className="font-mono text-sm text-[#94a3b8]">{row.current}</div>
+                  <div className="font-mono text-[10px] text-[#e88b3a]">{row.delta} vs self</div>
                 </div>
               </div>
             ))}
@@ -350,18 +469,18 @@ export function PersonalBaselinesModule() {
 
         <div className="panel-surface rounded-xl p-5 space-y-3">
           <h2 className="font-display text-base font-semibold">Personal Baseline vs. Cohort Context</h2>
-          <p className="text-xs text-[#92998B] leading-relaxed">
+          <p className="text-xs text-[#7f8b96] leading-relaxed">
             SAKSHAM anchors fatigue detection to each individual&apos;s historical baseline rather than comparing
             personnel against each other. Cohort medians are displayed strictly to identify shared operational
             bottlenecks (such as unit-wide watch shortages).
           </p>
-          <div className="bg-[#171E17] rounded-lg p-4 border border-[rgba(180,212,119,0.2)] space-y-2">
-            <div className="font-mono text-[10px] text-[#B4D477] uppercase">Data Sufficiency Gate</div>
-            <div className="w-full h-2 rounded-full bg-[#101510] overflow-hidden">
-              <div className="h-full bg-[#B4D477]" style={{ width: `${p.dataSufficiencyPct}%` }} />
+          <div className="bg-[#0e151d] rounded-lg p-4 border border-[rgba(56,184,124,0.2)] space-y-2">
+            <div className="font-mono text-[10px] text-[#38b87c] uppercase">Data Sufficiency Gate</div>
+            <div className="w-full h-2 rounded-full bg-[#0a121a] overflow-hidden">
+              <div className="h-full bg-[#38b87c]" style={{ width: `${p.dataSufficiencyPct}%` }} />
             </div>
-            <div className="font-mono text-[11px] text-[#C2B99B]">
-              {p.dataSufficiencyPct}% historical continuity ({p.baselineConfidence} baseline confidence)
+            <div className="font-mono text-[11px] text-[#94a3b8]">
+              {p.dataSufficiencyPct}% historical continuity ({p.baselineConfidence} evidence sufficiency)
             </div>
           </div>
         </div>
@@ -392,7 +511,7 @@ export function OperationalLoadModule() {
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
           aria-label="Filter deployment category"
-          className="px-3 py-1.5 rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.2)] text-xs font-mono text-[#F1F2E9]"
+          className="px-3 py-1.5 rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.2)] text-xs font-mono text-[#eceae4]"
         >
           <option value="ALL">All Deployment Categories</option>
           <option value="Field Rotation">Field Rotation</option>
@@ -412,7 +531,7 @@ export function OperationalLoadModule() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-[#171E17] border-b border-[rgba(180,195,155,0.16)] font-mono text-[10px] uppercase text-[#92998B]">
+                <tr className="bg-[#0e151d] border-b border-[rgba(236,234,228,0.16)] font-mono text-[10px] uppercase text-[#7f8b96]">
                   <th className="py-3 px-4">Unit / Pseudonym</th>
                   <th className="py-3 px-3">Deployment Category</th>
                   <th className="py-3 px-3">7d Duty</th>
@@ -422,21 +541,21 @@ export function OperationalLoadModule() {
                   <th className="py-3 px-4">Rest Opportunity</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[rgba(180,195,155,0.1)]">
+              <tbody className="divide-y divide-[rgba(236,234,228,0.1)]">
                 {filtered.map((p) => (
-                  <tr key={p.pseudonymId} className="hover:bg-[#171E17]/60">
+                  <tr key={p.pseudonymId} className="hover:bg-[#0e151d]/60">
                     <td className="py-3 px-4">
-                      <div className="font-mono text-[#F1F2E9]">{p.pseudonymId}</div>
-                      <div className="text-[11px] text-[#92998B]">{p.unitCohort}</div>
+                      <div className="font-mono text-[#eceae4]">{p.pseudonymId}</div>
+                      <div className="text-[11px] text-[#7f8b96]">{p.unitCohort}</div>
                     </td>
-                    <td className="py-3 px-3 text-[#C2B99B]">
+                    <td className="py-3 px-3 text-[#94a3b8]">
                       {p.deploymentCategory} ({p.deploymentDays}d)
                     </td>
                     <td className="py-3 px-3 font-mono">{p.dutyDuration7dHours}h</td>
                     <td className="py-3 px-3 font-mono">{p.nightDutyCount14d}</td>
-                    <td className="py-3 px-3 font-mono text-[#D69B48]">{p.consecutiveDutyDays}d</td>
+                    <td className="py-3 px-3 font-mono text-[#e88b3a]">{p.consecutiveDutyDays}d</td>
                     <td className="py-3 px-3 font-mono">{p.trainingLoadLevel}</td>
-                    <td className="py-3 px-4 font-mono text-[#B4D477]">{p.restHoursAvg7d}h avg</td>
+                    <td className="py-3 px-4 font-mono text-[#38b87c]">{p.restHoursAvg7d}h avg</td>
                   </tr>
                 ))}
               </tbody>
@@ -457,8 +576,8 @@ export function FatigueRiskModule() {
       title="Fatigue Risk Intelligence"
       explanation="Presents understandable fatigue states, trajectories, evidence completeness, and contributing operational indicators — never false-precision stress scores."
       metrics={[
-        { label: "Priority Review", value: "1", hint: "High confidence" },
-        { label: "Elevated State", value: "1", hint: "Moderate confidence" },
+        { label: "Priority Review", value: "1", hint: "High evidence sufficiency" },
+        { label: "Elevated State", value: "1", hint: "Moderate evidence sufficiency" },
         { label: "Watch State", value: "2", hint: "Preventive monitoring" },
         { label: "Baseline State", value: "2", hint: "Nominal rhythm" },
       ]}
@@ -490,8 +609,8 @@ export function RecoveryTrajectoryModule() {
       ]}
     >
       <div className="space-y-4">
-        <div className="panel-elevated rounded-xl p-4 border border-[rgba(214,155,72,0.3)] flex items-center gap-3 text-xs text-[#C2B99B]">
-          <AlertTriangle className="w-4 h-4 text-[#D69B48] shrink-0" />
+        <div className="panel-elevated rounded-xl p-4 border border-[rgba(232,139,58,0.3)] flex items-center gap-3 text-xs text-[#94a3b8]">
+          <AlertTriangle className="w-4 h-4 text-[#e88b3a] shrink-0" />
           <span>{RECOVERY_DEBT_NOTICE}</span>
         </div>
 
@@ -505,13 +624,30 @@ export function RecoveryTrajectoryModule() {
 }
 
 export function ContextualRiskFusionModule() {
-  const { personnel } = useSakshamSession();
-  const [selectedId, setSelectedId] = useState(personnel[0].pseudonymId);
+  const { personnel, authLoading, authenticated, lastError } = useSakshamSession();
+  const [selectedId, setSelectedId] = useState(personnel[0]?.pseudonymId ?? "");
   const profile = personnel.find((p) => p.pseudonymId === selectedId) || personnel[0];
+
+  if (!profile) {
+    return (
+      <ModuleFrame
+        slug="contextual-risk-fusion"
+        title="Contextual Risk Fusion Pipeline"
+        explanation="Explainable intelligence pipeline ensuring physiological or duty deviations are interpreted in context — never treated as proof of psychological stress."
+      >
+        <PersonnelUnavailableNotice
+          authLoading={authLoading}
+          authenticated={authenticated}
+          lastError={lastError}
+          missingMatchId={selectedId || null}
+        />
+      </ModuleFrame>
+    );
+  }
 
   const pipelineSteps = [
     { name: "Operational Context", detail: `${profile.dutyDuration7dHours}h / 7d · ${profile.nightDutyCount14d} night shifts` },
-    { name: "Personal Baseline", detail: `${profile.baselineConfidence} confidence (${profile.dataSufficiencyPct}% sufficiency)` },
+    { name: "Personal Baseline", detail: `${profile.baselineConfidence} sufficiency (${profile.dataSufficiencyPct}%)` },
     { name: "Data Quality", detail: `${profile.welfareOutput.evidenceCompleteness}% evidence completeness` },
     { name: "Fatigue & Recovery", detail: `Rest ${profile.restHoursAvg7d}h · Debt Index ${profile.recoveryDebtIndex}` },
     { name: "Wellness Indicators", detail: profile.consentActive ? "Voluntary consent active" : "Opted out (respected)" },
@@ -529,7 +665,7 @@ export function ContextualRiskFusionModule() {
           value={selectedId}
           onChange={(e) => setSelectedId(e.target.value)}
           aria-label="Select profile for fusion"
-          className="px-3 py-1.5 rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.2)] text-xs font-mono text-[#F1F2E9]"
+          className="px-3 py-1.5 rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.2)] text-xs font-mono text-[#eceae4]"
         >
           {personnel.map((p) => (
             <option key={p.pseudonymId} value={p.pseudonymId}>
@@ -542,7 +678,7 @@ export function ContextualRiskFusionModule() {
       <div className="space-y-5">
         {/* 7-Stage Pipeline */}
         <div className="panel-surface rounded-xl p-5 space-y-4">
-          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#B4D477]">
+          <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#38b87c]">
             <GitMerge className="w-4 h-4" />
             <span>Explainable Fusion Lineage</span>
           </div>
@@ -550,11 +686,11 @@ export function ContextualRiskFusionModule() {
             {pipelineSteps.map((st, idx) => (
               <div
                 key={st.name}
-                className="bg-[#171E17] rounded-lg p-3 border border-[rgba(180,195,155,0.16)] flex flex-col justify-between gap-2"
+                className="bg-[#0e151d] rounded-lg p-3 border border-[rgba(236,234,228,0.16)] flex flex-col justify-between gap-2"
               >
-                <div className="font-mono text-[9px] text-[#8B9B62]">STAGE 0{idx + 1}</div>
-                <div className="font-display text-xs font-semibold text-[#F1F2E9]">{st.name}</div>
-                <div className="text-[11px] text-[#92998B] leading-snug">{st.detail}</div>
+                <div className="font-mono text-[9px] text-[#42c9d8]">STAGE 0{idx + 1}</div>
+                <div className="font-display text-xs font-semibold text-[#eceae4]">{st.name}</div>
+                <div className="text-[11px] text-[#7f8b96] leading-snug">{st.detail}</div>
               </div>
             ))}
           </div>
@@ -573,19 +709,19 @@ export function ContextualRiskFusionModule() {
                 { src: "Voluntary Wellness Check-In", fresh: profile.consentActive ? "15h ago" : "Opt-out", comp: profile.consentActive ? 74 : 0 },
                 { src: "Optional P1 Wearable", fresh: profile.wearableLinked ? "45m ago" : "Not enrolled", comp: profile.wearableLinked ? 85 : 0 },
               ].map((ev) => (
-                <div key={ev.src} className="bg-[#171E17] rounded-lg p-3 flex items-center justify-between">
+                <div key={ev.src} className="bg-[#0e151d] rounded-lg p-3 flex items-center justify-between">
                   <div>
-                    <div className="font-medium text-[#F1F2E9]">{ev.src}</div>
-                    <div className="font-mono text-[10px] text-[#92998B] flex items-center gap-1 mt-0.5">
+                    <div className="font-medium text-[#eceae4]">{ev.src}</div>
+                    <div className="font-mono text-[10px] text-[#7f8b96] flex items-center gap-1 mt-0.5">
                       <Clock className="w-3 h-3" /> Freshness: {ev.fresh}
                     </div>
                   </div>
-                  <span className="font-mono text-xs text-[#B4D477]">{ev.comp}%</span>
+                  <span className="font-mono text-xs text-[#38b87c]">{ev.comp}%</span>
                 </div>
               ))}
             </div>
-            <div className="flex items-start gap-2 pt-2 text-[11px] text-[#92998B]">
-              <Activity className="w-4 h-4 text-[#8B9B62] shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 pt-2 text-[11px] text-[#7f8b96]">
+              <Activity className="w-4 h-4 text-[#42c9d8] shrink-0 mt-0.5" />
               <span>Physiological or duty deviations are never treated as proof of psychological stress.</span>
             </div>
           </div>

@@ -9,35 +9,35 @@ export function cn(...inputs: ClassValue[]) {
 export function getWelfareStateBadgeClass(state: WelfareStateLabel): string {
   switch (state) {
     case "Baseline":
-      return "bg-[#8B9B62]/15 text-[#B4D477] border-[#8B9B62]/40";
+      return "bg-[#42c9d8]/15 text-[#38b87c] border-[#42c9d8]/40";
     case "Watch":
-      return "bg-[#C2B99B]/15 text-[#C2B99B] border-[#C2B99B]/40";
+      return "bg-[#94a3b8]/15 text-[#94a3b8] border-[#94a3b8]/40";
     case "Elevated":
-      return "bg-[#D69B48]/15 text-[#D69B48] border-[#D69B48]/40";
+      return "bg-[#e88b3a]/15 text-[#e88b3a] border-[#e88b3a]/40";
     case "Priority Review":
-      return "bg-[#D76B57]/15 text-[#D76B57] border-[#D76B57]/40";
+      return "bg-[#d94b43]/15 text-[#d94b43] border-[#d94b43]/40";
   }
 }
 
 export function getTrajectoryColor(trajectory: TrajectoryLabel): string {
   switch (trajectory) {
     case "Improving":
-      return "text-[#B4D477]";
+      return "text-[#38b87c]";
     case "Stable":
-      return "text-[#C2B99B]";
+      return "text-[#94a3b8]";
     case "Deteriorating":
-      return "text-[#D69B48]";
+      return "text-[#e88b3a]";
   }
 }
 
 export function getConfidenceColor(confidence: ConfidenceLabel): string {
   switch (confidence) {
     case "High":
-      return "text-[#B4D477]";
+      return "text-[#38b87c]";
     case "Moderate":
-      return "text-[#C2B99B]";
+      return "text-[#94a3b8]";
     case "Limited":
-      return "text-[#D69B48]";
+      return "text-[#e88b3a]";
   }
 }
 

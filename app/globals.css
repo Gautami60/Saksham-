@@ -20,38 +20,110 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   code, pre, .font-mono {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Subtle tactical grid pattern */
-.bg-tactical-grid {
-  background-image:
-    linear-gradient(to right, rgba(180, 195, 155, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(180, 195, 155, 0.045) 1px, transparent 1px);
-  background-size: 40px 40px;
+/* Strictly inside @layer components so Tailwind v4 utilities always take precedence */
+@layer components {
+  .bg-tactical-grid {
+    background-image:
+      linear-gradient(to right, rgba(162, 184, 174, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(162, 184, 174, 0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  .bg-radial-vignette {
+    background:
+      radial-gradient(ellipse 68% 58% at 50% 48%, rgba(21, 64, 77, 0.2), transparent 70%),
+      radial-gradient(ellipse 46% 38% at 50% 42%, rgba(63, 125, 99, 0.12), transparent 64%),
+      linear-gradient(180deg, rgba(6, 9, 8, 0.35) 0%, rgba(6, 9, 8, 0.94) 100%);
+  }
+
+  .panel-surface {
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .panel-elevated {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+  }
+
+  /* Intentional, physically responsive button system (architectural 4px radius) */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.72rem 1.35rem;
+    border-radius: 4px;
+    background-color: #eceee8;
+    color: #060908;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    border: 1px solid #eceee8;
+    box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.55);
+    transition: transform var(--duration-ui) var(--ease-terrain),
+      background-color var(--duration-ui) var(--ease-terrain),
+      box-shadow var(--duration-ui) var(--ease-terrain);
+    cursor: pointer;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background-color: #ffffff;
+    box-shadow: 0 10px 26px -10px rgba(142, 201, 122, 0.28);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(0px);
+    box-shadow: 0 2px 8px -3px rgba(0, 0, 0, 0.65);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.72rem 1.3rem;
+    border-radius: 4px;
+    background-color: rgba(17, 24, 22, 0.72);
+    color: #eceee8;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    border: 1px solid var(--border-strong);
+    transition: transform var(--duration-ui) var(--ease-terrain),
+      background-color var(--duration-ui) var(--ease-terrain),
+      border-color var(--duration-ui) var(--ease-terrain);
+    cursor: pointer;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background-color: var(--bg-elevated);
+    border-color: var(--border-active);
+  }
+
+  .btn-secondary:active:not(:disabled) {
+    transform: translateY(0px);
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
 
-.bg-radial-vignette {
-  background: radial-gradient(circle at 50% 35%, rgba(101, 116, 74, 0.14), rgba(8, 11, 8, 0.96) 70%);
-}
-
-/* Custom hairline surfaces */
-.panel-surface {
-  background-color: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-}
-
-.panel-elevated {
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-}
-
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -62,12 +134,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(139, 155, 98, 0.35);
+  background: rgba(146, 157, 151, 0.26);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(180, 212, 119, 0.55);
+  background: rgba(126, 184, 153, 0.48);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -80,4 +152,3 @@
     transition-duration: 0.01ms !important;
   }
 }
-

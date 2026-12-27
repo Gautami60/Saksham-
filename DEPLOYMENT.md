@@ -20,7 +20,7 @@ Copy `.env.example` to `.env` (never commit `.env`):
 - `CORS_ALLOW_ORIGINS`: explicit comma-separated HTTPS origins (no `*`, `localhost`, or `127.0.0.1` in production)
 - `LOGIN_RATE_LIMIT_MAX=10`, `LOGIN_RATE_LIMIT_WINDOW_SECONDS=60`
 
-Startup fails fast (`validate_runtime_settings`) if production config violates any rule above.
+On invalid production config, `lifespan` records non-disclosing rule codes (`collect_runtime_issues`) and fails closed with HTTP `503` on all non-health routes while keeping `/api/v1/health` alive for diagnostics. Direct calls to `validate_runtime_settings` raise `RuntimeError`.
 
 ## 3. PostgreSQL Startup & Migrations
 ```bash
@@ -52,7 +52,7 @@ npm run start
 On Vercel, `vercel.json` routes `/api/(.*)` to `backend` and `/(.*)` to `app`.
 
 ## 6. Health Checks
-- Liveness: `GET /api/v1/health` (returns status & mounted service count; exposes no env or credentials)
+- Liveness: `GET /api/v1/health` (returns status, router count, and `startupIssues` rule codes if any; exposes no env or credentials)
 - Readiness: `GET /api/v1/health/ready` (runs `SELECT 1`; returns `503` if database is unreachable)
 
 ## 7. Backup & Restore (PostgreSQL)

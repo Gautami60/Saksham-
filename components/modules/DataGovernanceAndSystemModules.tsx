@@ -123,12 +123,12 @@ export function DataIngestionModule({ slug }: { slug: "data-ingestion" | "data-s
     >
       <div className="space-y-4">
         {error && (
-          <div className="rounded-lg p-3 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57]">
+          <div className="rounded-lg p-3 bg-[#d94b43]/15 border border-[#d94b43]/40 text-xs text-[#d94b43]">
             {error}
           </div>
         )}
         {ingestResult && (
-          <div className="rounded-lg p-3 bg-[#1D251D] border border-[#B4D477]/45 text-xs text-[#F1F2E9]">
+          <div className="rounded-lg p-3 bg-[#141e29] border border-[#38b87c]/45 text-xs text-[#eceae4]">
             {ingestResult}
           </div>
         )}
@@ -136,13 +136,13 @@ export function DataIngestionModule({ slug }: { slug: "data-ingestion" | "data-s
         {/* Controlled CSV Ingestion Form */}
         <form onSubmit={handleCsvIngest} className="panel-surface rounded-xl p-4 space-y-3 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#B4D477]">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#38b87c]">
               Controlled CSV Ingestion Adapter (SRC-CSV-EXH)
             </span>
             <button
               type="button"
               onClick={() => setIdempotencyKey(`exh-csv-${Date.now()}`)}
-              className="font-mono text-[10px] text-[#C2B99B] hover:underline cursor-pointer"
+              className="font-mono text-[10px] text-[#94a3b8] hover:underline cursor-pointer"
             >
               New Idempotency Key
             </button>
@@ -152,18 +152,18 @@ export function DataIngestionModule({ slug }: { slug: "data-ingestion" | "data-s
             value={idempotencyKey}
             onChange={(e) => setIdempotencyKey(e.target.value)}
             placeholder="Idempotency key"
-            className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] px-3 py-1.5 font-mono text-xs text-[#F1F2E9]"
+            className="w-full rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.18)] px-3 py-1.5 font-mono text-xs text-[#eceae4]"
           />
           <textarea
             rows={4}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
-            className="w-full rounded-lg bg-[#171E17] border border-[rgba(180,195,155,0.18)] p-2.5 font-mono text-xs text-[#F1F2E9]"
+            className="w-full rounded-lg bg-[#0e151d] border border-[rgba(236,234,228,0.18)] p-2.5 font-mono text-xs text-[#eceae4]"
           />
           <button
             type="submit"
             disabled={ingesting}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#B4D477] hover:bg-[#c5e28d] disabled:opacity-50 text-[#080B08] font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#38b87c] hover:bg-[#47cc8d] disabled:opacity-50 text-[#05080d] font-medium cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${ingesting ? "animate-spin" : ""}`} />
             {ingesting ? "Validating & Ingesting..." : "Validate & Ingest CSV"}
@@ -173,25 +173,25 @@ export function DataIngestionModule({ slug }: { slug: "data-ingestion" | "data-s
         {/* Registered Sources */}
         <div className="space-y-2.5">
           {loading ? (
-            <div className="panel-surface rounded-xl p-6 text-xs text-[#92998B]">Loading live source status...</div>
+            <div className="panel-surface rounded-xl p-6 text-xs text-[#7f8b96]">Loading live source status...</div>
           ) : sources.length === 0 ? (
-            <div className="panel-surface rounded-xl p-6 text-xs text-[#92998B]">No data sources registered yet.</div>
+            <div className="panel-surface rounded-xl p-6 text-xs text-[#7f8b96]">No data sources registered yet.</div>
           ) : (
             sources.map((src) => (
               <div key={src.sourceCode} className="panel-surface rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <PlugZap className="w-4 h-4 text-[#B4D477]" />
-                    <span className="font-display text-sm font-semibold text-[#F1F2E9]">{src.name}</span>
-                    <span className="font-mono text-[10px] px-2 py-0.5 rounded border bg-[#171E17] text-[#C2B99B] border-[rgba(180,195,155,0.2)]">
+                    <PlugZap className="w-4 h-4 text-[#38b87c]" />
+                    <span className="font-display text-sm font-semibold text-[#eceae4]">{src.name}</span>
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded border bg-[#0e151d] text-[#94a3b8] border-[rgba(236,234,228,0.2)]">
                       {src.fieldState} · {src.qualityStatus}
                     </span>
                   </div>
-                  <div className="font-mono text-[11px] text-[#92998B]">
+                  <div className="font-mono text-[11px] text-[#7f8b96]">
                     {src.sourceCode} · {src.adapterType} · Accepted: {src.acceptedRecords} · Rejected: {src.rejectedRecords} · Duplicates: {src.duplicateRecords}
                   </div>
                 </div>
-                <span className="font-mono text-[10px] text-[#92998B]">
+                <span className="font-mono text-[10px] text-[#7f8b96]">
                   {src.isExternalConnected ? "External Live" : "Not Connected Externally"}
                 </span>
               </div>
@@ -202,13 +202,13 @@ export function DataIngestionModule({ slug }: { slug: "data-ingestion" | "data-s
         {/* Ingestion Batch History */}
         {batches.length > 0 && (
           <div className="panel-surface rounded-xl p-4 space-y-2 text-xs">
-            <div className="font-mono text-[10px] uppercase text-[#B4D477]">Recent Ingestion Batches</div>
+            <div className="font-mono text-[10px] uppercase text-[#38b87c]">Recent Ingestion Batches</div>
             {batches.slice(0, 8).map((b) => (
-              <div key={b.batchCode} className="bg-[#171E17] rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[#F1F2E9]">
+              <div key={b.batchCode} className="bg-[#0e151d] rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[#eceae4]">
                   {b.batchCode} · {b.sourceCode} · {b.status.toUpperCase()}
                 </span>
-                <span className="font-mono text-[11px] text-[#C2B99B]">
+                <span className="font-mono text-[11px] text-[#94a3b8]">
                   {b.acceptedRecords} ok / {b.rejectedRecords} rej / {b.duplicateRecords} dup
                 </span>
               </div>
@@ -260,23 +260,23 @@ export function DataQualityModule() {
       ]}
     >
       {error ? (
-        <div className="rounded-lg p-4 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57]">
+        <div className="rounded-lg p-4 bg-[#d94b43]/15 border border-[#d94b43]/40 text-xs text-[#d94b43]">
           {error}
         </div>
       ) : !dq ? (
-        <div className="panel-surface rounded-xl p-6 text-xs text-[#92998B]">Calculating live quality metrics...</div>
+        <div className="panel-surface rounded-xl p-6 text-xs text-[#7f8b96]">Calculating live quality metrics...</div>
       ) : (
         <div className="space-y-3">
           {dq.sources.map((s) => (
             <div key={s.sourceCode} className="panel-surface rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div>
-                <div className="font-medium text-[#F1F2E9]">{s.name}</div>
-                <div className="font-mono text-[10px] text-[#92998B] mt-0.5">
+                <div className="font-medium text-[#eceae4]">{s.name}</div>
+                <div className="font-mono text-[10px] text-[#7f8b96] mt-0.5">
                   State: {s.fieldState} · Status: {s.qualityStatus} · Freshness:{" "}
                   {s.freshnessHours != null ? `${s.freshnessHours}h` : "No successful ingestion"}
                 </div>
               </div>
-              <div className="font-mono text-[11px] text-[#C2B99B]">
+              <div className="font-mono text-[11px] text-[#94a3b8]">
                 Validity: {s.validityPct != null ? `${s.validityPct}%` : "N/A"} · Dup:{" "}
                 {s.duplicateRatePct != null ? `${s.duplicateRatePct}%` : "N/A"} · Reliability:{" "}
                 {s.sourceReliabilityPct != null ? `${s.sourceReliabilityPct}%` : "N/A"}
@@ -310,8 +310,8 @@ export function WearableIntegrationModule() {
           className={cn(
             "px-3.5 py-2 rounded-lg text-xs font-mono cursor-pointer border",
             wearableEnabled
-              ? "bg-[#B4D477] text-[#080B08] border-[#B4D477]"
-              : "bg-[#171E17] text-[#F1F2E9] border-[rgba(180,195,155,0.28)]"
+              ? "bg-[#38b87c] text-[#05080d] border-[#38b87c]"
+              : "bg-[#0e151d] text-[#eceae4] border-[rgba(236,234,228,0.28)]"
           )}
         >
           {wearableEnabled ? "Opt-In Adapter: ENABLED" : "Opt-In Adapter: DISABLED (Platform Nominal)"}
@@ -319,8 +319,8 @@ export function WearableIntegrationModule() {
       }
     >
       <div className="space-y-4">
-        <div className="panel-elevated rounded-xl p-4 border border-[rgba(180,212,119,0.24)] flex items-center gap-3 text-xs">
-          <Watch className="w-4 h-4 text-[#B4D477] shrink-0" />
+        <div className="panel-elevated rounded-xl p-4 border border-[rgba(56,184,124,0.24)] flex items-center gap-3 text-xs">
+          <Watch className="w-4 h-4 text-[#38b87c] shrink-0" />
           <span>
             Participation is strictly voluntary. Physiological deviations are treated only as contextual sleep/recovery
             indicators and never as proof of psychological stress.
@@ -331,12 +331,12 @@ export function WearableIntegrationModule() {
           {WEARABLE_SIGNALS.map((sig) => (
             <div key={sig.id} className="panel-surface rounded-xl p-4 space-y-2 text-xs">
               <div className="flex items-center justify-between font-mono text-[10px]">
-                <span className="text-[#B4D477]">{sig.pseudonymId}</span>
-                <span className="text-[#C2B99B]">Quality {sig.signalQualityPct}%</span>
+                <span className="text-[#38b87c]">{sig.pseudonymId}</span>
+                <span className="text-[#94a3b8]">Quality {sig.signalQualityPct}%</span>
               </div>
-              <div className="font-display text-sm font-semibold text-[#F1F2E9]">{sig.signalType}</div>
-              <div className="text-[#C2B99B]">{sig.normalizedValue}</div>
-              <div className="font-mono text-[10px] text-[#92998B]">
+              <div className="font-display text-sm font-semibold text-[#eceae4]">{sig.signalType}</div>
+              <div className="text-[#94a3b8]">{sig.normalizedValue}</div>
+              <div className="font-mono text-[10px] text-[#7f8b96]">
                 {sig.deviceSource} · {sig.timestamp}
               </div>
             </div>
@@ -362,11 +362,11 @@ export function ConsentAndPrivacyModule({ slug }: { slug: "consent-management" |
             <div key={c.id} className="panel-surface rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <FileCheck2 className="w-4 h-4 text-[#B4D477]" />
+                  <FileCheck2 className="w-4 h-4 text-[#38b87c]" />
                   <span className="font-display text-sm font-semibold">{c.category}</span>
                 </div>
-                <p className="text-xs text-[#92998B]">{c.purpose}</p>
-                <div className="font-mono text-[10px] text-[#C2B99B]">
+                <p className="text-xs text-[#7f8b96]">{c.purpose}</p>
+                <div className="font-mono text-[10px] text-[#94a3b8]">
                   Retention: {c.retentionWindow} · Visible to: {c.accessibleBy.join(", ")}
                 </div>
               </div>
@@ -377,14 +377,14 @@ export function ConsentAndPrivacyModule({ slug }: { slug: "consent-management" |
                   className={cn(
                     "shrink-0 px-3 py-1.5 rounded-lg font-mono text-xs border cursor-pointer",
                     c.granted
-                      ? "bg-[#8B9B62]/20 border-[#B4D477] text-[#B4D477]"
-                      : "bg-[#171E17] border-[rgba(180,195,155,0.2)] text-[#92998B]"
+                      ? "bg-[#42c9d8]/20 border-[#38b87c] text-[#38b87c]"
+                      : "bg-[#0e151d] border-[rgba(236,234,228,0.2)] text-[#7f8b96]"
                   )}
                 >
                   {c.granted ? "CONSENT GRANTED (REVOKE)" : "OPTED OUT (GRANT)"}
                 </button>
               ) : (
-                <span className="shrink-0 font-mono text-[10px] px-2.5 py-1 rounded bg-[#171E17] text-[#C2B99B]">
+                <span className="shrink-0 font-mono text-[10px] px-2.5 py-1 rounded bg-[#0e151d] text-[#94a3b8]">
                   Operational Policy
                 </span>
               )}
@@ -392,12 +392,12 @@ export function ConsentAndPrivacyModule({ slug }: { slug: "consent-management" |
           ))}
         </div>
 
-        <div className="lg:col-span-5 panel-elevated rounded-xl p-5 space-y-3 border border-[rgba(215,107,87,0.3)]">
-          <div className="flex items-center gap-2 font-mono text-xs uppercase text-[#D76B57]">
+        <div className="lg:col-span-5 panel-elevated rounded-xl p-5 space-y-3 border border-[rgba(217,75,67,0.3)]">
+          <div className="flex items-center gap-2 font-mono text-xs uppercase text-[#d94b43]">
             <ShieldAlert className="w-4 h-4" />
             <span>Non-Negotiable Safeguards</span>
           </div>
-          <ul className="space-y-2 text-xs text-[#F1F2E9]/90">
+          <ul className="space-y-2 text-xs text-[#eceae4]/90">
             {[
               "Zero clinical or psychiatric diagnosis labels.",
               "Zero facial, voice, microphone, or private message surveillance.",
@@ -405,7 +405,7 @@ export function ConsentAndPrivacyModule({ slug }: { slug: "consent-management" |
               "Explicit urgent disclosures route deterministically to human responders.",
             ].map((rule) => (
               <li key={rule} className="flex items-start gap-2">
-                <Lock className="w-3.5 h-3.5 text-[#D76B57] shrink-0 mt-0.5" />
+                <Lock className="w-3.5 h-3.5 text-[#d94b43] shrink-0 mt-0.5" />
                 <span>{rule}</span>
               </li>
             ))}
@@ -435,7 +435,7 @@ export function AccessAndAuditModule({ slug }: { slug: "access-control" | "audit
               onClick={() => setOutcomeFilter(o)}
               className={cn(
                 "px-3 py-1 rounded font-mono text-xs cursor-pointer",
-                outcomeFilter === o ? "bg-[#65744A] text-[#080B08]" : "bg-[#171E17] text-[#92998B]"
+                outcomeFilter === o ? "bg-[#38b87c] text-[#05080d]" : "bg-[#0e151d] text-[#7f8b96]"
               )}
             >
               {o}
@@ -452,11 +452,11 @@ export function AccessAndAuditModule({ slug }: { slug: "access-control" | "audit
               return (
                 <div key={rKey} className="panel-surface rounded-xl p-4 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-display font-semibold text-[#F1F2E9]">{r.label}</span>
-                    <KeyRound className="w-3.5 h-3.5 text-[#B4D477]" />
+                    <span className="font-display font-semibold text-[#eceae4]">{r.label}</span>
+                    <KeyRound className="w-3.5 h-3.5 text-[#38b87c]" />
                   </div>
-                  <div className="font-mono text-[10px] text-[#B4D477]">{r.clearanceScope}</div>
-                  <p className="text-[#92998B]">{r.description}</p>
+                  <div className="font-mono text-[10px] text-[#38b87c]">{r.clearanceScope}</div>
+                  <p className="text-[#7f8b96]">{r.description}</p>
                 </div>
               );
             })}
@@ -464,14 +464,14 @@ export function AccessAndAuditModule({ slug }: { slug: "access-control" | "audit
         )}
 
         <div className="panel-surface rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[rgba(180,195,155,0.14)] flex items-center gap-2 font-mono text-xs text-[#B4D477]">
+          <div className="px-4 py-3 border-b border-[rgba(236,234,228,0.14)] flex items-center gap-2 font-mono text-xs text-[#38b87c]">
             <ScrollText className="w-4 h-4" />
             <span>Access &amp; Decision Audit Trail</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-[#171E17] border-b border-[rgba(180,195,155,0.14)] font-mono text-[10px] uppercase text-[#92998B]">
+                <tr className="bg-[#0e151d] border-b border-[rgba(236,234,228,0.14)] font-mono text-[10px] uppercase text-[#7f8b96]">
                   <th className="py-2.5 px-4">Timestamp</th>
                   <th className="py-2.5 px-3">Actor</th>
                   <th className="py-2.5 px-3">Action</th>
@@ -479,23 +479,23 @@ export function AccessAndAuditModule({ slug }: { slug: "access-control" | "audit
                   <th className="py-2.5 px-4">Outcome</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[rgba(180,195,155,0.1)]">
+              <tbody className="divide-y divide-[rgba(236,234,228,0.1)]">
                 {filteredLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-[#171E17]/60">
-                    <td className="py-2.5 px-4 font-mono text-[11px] text-[#92998B]">{log.timestamp}</td>
+                  <tr key={log.id} className="hover:bg-[#0e151d]/60">
+                    <td className="py-2.5 px-4 font-mono text-[11px] text-[#7f8b96]">{log.timestamp}</td>
                     <td className="py-2.5 px-3">
-                      <div className="text-[#F1F2E9]">{log.actorRole}</div>
-                      <div className="font-mono text-[10px] text-[#8B9B62]">{log.actorId}</div>
+                      <div className="text-[#eceae4]">{log.actorRole}</div>
+                      <div className="font-mono text-[10px] text-[#42c9d8]">{log.actorId}</div>
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[#C2B99B]">{log.action}</td>
-                    <td className="py-2.5 px-3 font-mono text-[#92998B]">{log.targetResource}</td>
+                    <td className="py-2.5 px-3 font-mono text-[#94a3b8]">{log.action}</td>
+                    <td className="py-2.5 px-3 font-mono text-[#7f8b96]">{log.targetResource}</td>
                     <td className="py-2.5 px-4">
                       <span
                         className={cn(
                           "font-mono text-[10px] px-2 py-0.5 rounded border",
                           log.outcome.includes("Denied")
-                            ? "bg-[#D76B57]/15 text-[#D76B57] border-[#D76B57]/40"
-                            : "bg-[#8B9B62]/15 text-[#B4D477] border-[#8B9B62]/40"
+                            ? "bg-[#d94b43]/15 text-[#d94b43] border-[#d94b43]/40"
+                            : "bg-[#42c9d8]/15 text-[#38b87c] border-[#42c9d8]/40"
                         )}
                       >
                         {log.outcome}
@@ -530,38 +530,38 @@ export function ModelMonitoringModule() {
           <div key={m.modelId} className="panel-surface rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <Cpu className="w-4 h-4 text-[#B4D477]" />
-                <span className="font-display text-base font-semibold text-[#F1F2E9]">{m.name}</span>
+                <Cpu className="w-4 h-4 text-[#38b87c]" />
+                <span className="font-display text-base font-semibold text-[#eceae4]">{m.name}</span>
                 <span
                   className={cn(
                     "font-mono text-[10px] px-2 py-0.5 rounded border",
                     m.maturity === "Validated Production"
-                      ? "bg-[#8B9B62]/15 text-[#B4D477] border-[#8B9B62]/40"
+                      ? "bg-[#42c9d8]/15 text-[#38b87c] border-[#42c9d8]/40"
                       : m.maturity === "Shadow Validation"
-                        ? "bg-[#C2B99B]/15 text-[#C2B99B] border-[#C2B99B]/40"
-                        : "bg-[#D69B48]/15 text-[#D69B48] border-[#D69B48]/40"
+                        ? "bg-[#94a3b8]/15 text-[#94a3b8] border-[#94a3b8]/40"
+                        : "bg-[#e88b3a]/15 text-[#e88b3a] border-[#e88b3a]/40"
                   )}
                 >
                   {m.maturity}
                 </span>
               </div>
-              <div className="font-mono text-[11px] text-[#92998B]">
+              <div className="font-mono text-[11px] text-[#7f8b96]">
                 {m.modelId} · {m.version} · Last Validated: {m.lastValidated} · Rollback Target: {m.rollbackVersion}
               </div>
             </div>
 
             <div className="flex items-center gap-4 font-mono text-xs">
               <div>
-                <div className="text-[10px] text-[#92998B]">CALIBRATION</div>
-                <div className="text-[#B4D477]">{m.calibrationScore}</div>
+                <div className="text-[10px] text-[#7f8b96]">CALIBRATION</div>
+                <div className="text-[#38b87c]">{m.calibrationScore}</div>
               </div>
               <div>
-                <div className="text-[10px] text-[#92998B]">PARITY DELTA</div>
-                <div className="text-[#C2B99B]">{m.subgroupParityDelta}</div>
+                <div className="text-[10px] text-[#7f8b96]">PARITY DELTA</div>
+                <div className="text-[#94a3b8]">{m.subgroupParityDelta}</div>
               </div>
               <div>
-                <div className="text-[10px] text-[#92998B]">DRIFT</div>
-                <div className={m.driftStatus === "Nominal" ? "text-[#B4D477]" : "text-[#D69B48]"}>{m.driftStatus}</div>
+                <div className="text-[10px] text-[#7f8b96]">DRIFT</div>
+                <div className={m.driftStatus === "Nominal" ? "text-[#38b87c]" : "text-[#e88b3a]"}>{m.driftStatus}</div>
               </div>
             </div>
           </div>
@@ -585,28 +585,28 @@ export function ReportsAndSystemModule({ slug }: { slug: ModuleSlug }) {
       >
         <div className="space-y-3">
           {roleNotifs.length === 0 ? (
-            <div className="panel-surface rounded-xl p-6 text-sm text-[#92998B]">No notifications for this role.</div>
+            <div className="panel-surface rounded-xl p-6 text-sm text-[#7f8b96]">No notifications for this role.</div>
           ) : (
             roleNotifs.map((n) => (
               <div key={n.id} className="panel-surface rounded-xl p-4 flex items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-[#B4D477]" />
-                    <span className="font-medium text-sm text-[#F1F2E9]">{n.title}</span>
+                    <Bell className="w-4 h-4 text-[#38b87c]" />
+                    <span className="font-medium text-sm text-[#eceae4]">{n.title}</span>
                   </div>
-                  <p className="text-xs text-[#92998B]">{n.detail}</p>
-                  <div className="font-mono text-[10px] text-[#8B9B62]">{n.timestamp}</div>
+                  <p className="text-xs text-[#7f8b96]">{n.detail}</p>
+                  <div className="font-mono text-[10px] text-[#42c9d8]">{n.timestamp}</div>
                 </div>
                 {n.unread ? (
                   <button
                     type="button"
                     onClick={() => markNotificationRead(n.id)}
-                    className="px-3 py-1.5 rounded-lg bg-[#1D251D] border border-[#B4D477]/40 font-mono text-[10px] text-[#B4D477] cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#141e29] border border-[#38b87c]/40 font-mono text-[10px] text-[#38b87c] cursor-pointer"
                   >
                     Mark Read
                   </button>
                 ) : (
-                  <span className="font-mono text-[10px] text-[#92998B]">Acknowledged</span>
+                  <span className="font-mono text-[10px] text-[#7f8b96]">Acknowledged</span>
                 )}
               </div>
             ))
@@ -626,17 +626,17 @@ export function ReportsAndSystemModule({ slug }: { slug: ModuleSlug }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           {[
             { title: "Cohort Aggregation Threshold", value: "n ≥ 15 personnel minimum", icon: Lock },
-            { title: "Gateway Architecture", value: "FastAPI Modular Microservices (12 domains)", icon: DatabaseZap },
+            { title: "Backend Architecture", value: "FastAPI Modular Monolith (12 domain-oriented routers)", icon: DatabaseZap },
             { title: "Deterministic Safety Escalation", value: "Immediate human bypass enabled", icon: ShieldAlert },
             { title: "Wearable P1 Module Mode", value: "Optional / Non-blocking", icon: Settings2 },
           ].map((cfg) => {
             const Icon = cfg.icon;
             return (
               <div key={cfg.title} className="panel-surface rounded-xl p-4 flex items-start gap-3">
-                <Icon className="w-4 h-4 text-[#B4D477] shrink-0 mt-0.5" />
+                <Icon className="w-4 h-4 text-[#38b87c] shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-medium text-[#F1F2E9]">{cfg.title}</div>
-                  <div className="font-mono text-[11px] text-[#92998B] mt-1">{cfg.value}</div>
+                  <div className="font-medium text-[#eceae4]">{cfg.title}</div>
+                  <div className="font-mono text-[11px] text-[#7f8b96] mt-1">{cfg.value}</div>
                 </div>
               </div>
             );
@@ -654,8 +654,8 @@ export function ReportsAndSystemModule({ slug }: { slug: ModuleSlug }) {
     >
       <div className="space-y-4">
         {exportedMsg && (
-          <div className="rounded-lg p-3 bg-[#1D251D] border border-[#B4D477]/40 text-xs text-[#F1F2E9] flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#B4D477]" />
+          <div className="rounded-lg p-3 bg-[#141e29] border border-[#38b87c]/40 text-xs text-[#eceae4] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#38b87c]" />
             <span>{exportedMsg}</span>
           </div>
         )}
@@ -666,11 +666,11 @@ export function ReportsAndSystemModule({ slug }: { slug: ModuleSlug }) {
             "ABAC Governance & Model Calibration Audit Package",
           ].map((rep) => (
             <div key={rep} className="panel-surface rounded-xl p-5 flex flex-col justify-between gap-4">
-              <div className="text-sm font-medium text-[#F1F2E9]">{rep}</div>
+              <div className="text-sm font-medium text-[#eceae4]">{rep}</div>
               <button
                 type="button"
                 onClick={() => setExportedMsg(`Controlled synthetic report prepared & audit-logged: "${rep}"`)}
-                className="px-3 py-2 rounded-lg bg-[#171E17] hover:bg-[#1D251D] border border-[rgba(180,195,155,0.24)] font-mono text-xs text-[#B4D477] cursor-pointer"
+                className="px-3 py-2 rounded-lg bg-[#0e151d] hover:bg-[#141e29] border border-[rgba(236,234,228,0.24)] font-mono text-xs text-[#38b87c] cursor-pointer"
               >
                 Generate Controlled Brief
               </button>

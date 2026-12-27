@@ -29,8 +29,8 @@
 | Operational JSON/CSV ingestion with idempotency & provenance | **Implemented** | External HRMS / Duty Roster connectors are **Proposed (`adapter_only`)**. |
 | Deterministic load, fatigue, recovery, and contextual fusion | **Implemented** | Rule-based heuristics only (`backend/core/thresholds.py`); **calibrated ML models are Proposed / Not Built**. |
 | Closed-loop human review state machine, interventions, before/after outcomes | **Implemented** | Non-causal caveat stored on every measurement; no autonomous actions. |
-| IndexedDB + Web Crypto `AES-GCM` offline queue (`/mobile`) | **Implemented** | Plaintext wellness storage refused; `ownerUserId` isolated; **browser E2E verification Blocked**. |
-| Secondary `CommandDashboardView` historical chart series | **Synthetic Exhibition Data** | Overview KPI cards use live `/organizational/dashboard-summary`; multi-week chart series remain synthetic. |
+| IndexedDB + Web Crypto `AES-GCM` offline queue (`/mobile`) | **Implemented (Limited)** | `wellness_checkin` refuses plaintext storage; `duty_record` falls back to plaintext if Web Crypto is unavailable; `ownerUserId` isolated; browser E2E verification Blocked. |
+| Secondary `CommandDashboardView` historical chart series | **Synthetic Exhibition Data** | Overview KPI cards use live `/organizational/dashboard-summary`; cohort heatmap shows `LIVE` when returned by API else `SYNTHETIC`; multi-week chart series are labeled `SYNTHETIC`. |
 | Optional wearables / physiological fusion (P1) | **Out of Scope / Not Built** | Placeholder adapter only; no device SDK connected. |
 | Service Worker / full PWA offline shell caching | **Not Built** | App requires initial load while online before going offline. |
 

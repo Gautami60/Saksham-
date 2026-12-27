@@ -1,35 +1,43 @@
 :root {
-  /* Core Surfaces */
-  --bg-canvas: #080b08;
-  --bg-primary: #101510;
-  --bg-secondary: #171e17;
-  --bg-elevated: #1d251d;
-  --bg-glass: rgba(16, 21, 16, 0.78);
+  /* Terrain Intelligence — Core Graphite & Mineral Surfaces */
+  --bg-canvas: #060908;
+  --bg-primary: #0b100f;
+  --bg-secondary: #111816;
+  --bg-elevated: #17201d;
+  --bg-inset: #080c0b;
 
-  /* Tactical & Welfare Accents */
-  --olive-core: #65744a;
-  --tactical-green: #8b9b62;
-  --signal-green: #b4d477;
-  --khaki-muted: #c2b99b;
+  /* Terrain Elevation & Restrained Accents */
+  --terrain-deep: #15404d;
+  --terrain-mineral: #3f7d63;
+  --terrain-olive: #6f8f5c;
+  --terrain-signal: #8ec97a;
+  --terrain-amber: #c78d4a;
+  --terrain-critical: #c85f54;
+
+  /* Semantic Aliases */
+  --accent-primary: #7eb899;
+  --accent-signal: #8ec97a;
+  --status-nominal: #6f9f78;
+  --status-amber: #c78d4a;
+  --status-critical: #c85f54;
+  --status-neutral: #6b7874;
 
   /* Text Hierarchy */
-  --text-primary: #f1f2e9;
-  --text-secondary: #92998b;
-  --text-muted: #687062;
+  --text-primary: #eceee8;
+  --text-secondary: #929d97;
+  --text-muted: #5d6963;
 
-  /* Borders & Hairlines */
-  --border-subtle: rgba(180, 195, 155, 0.16);
-  --border-active: rgba(180, 212, 119, 0.42);
-
-  /* Semantic Status */
-  --status-nominal: #8b9b62;
-  --status-signal: #b4d477;
-  --status-amber: #d69b48;
-  --status-critical: #d76b57;
+  /* Hairlines & Borders */
+  --border-subtle: rgba(162, 184, 174, 0.14);
+  --border-strong: rgba(162, 184, 174, 0.24);
+  --border-active: rgba(126, 184, 153, 0.48);
 
   /* Typography */
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-}
 
+  /* Motion */
+  --ease-terrain: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-ui: 220ms;
+}

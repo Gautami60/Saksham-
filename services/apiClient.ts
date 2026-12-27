@@ -14,6 +14,37 @@ import type {
   WellnessCheckInEntry,
 } from "@/types/saksham";
 
+export interface InterventionRecord {
+  interventionCode: string;
+  caseCode: string;
+  category: string;
+  title: string;
+  description: string;
+  reasonForRecommendation: string;
+  approvalStatus: string;
+  approvedBy: string | null;
+  startDate: string | null;
+  targetFollowUpDate: string;
+  actualCompletionDate: string | null;
+  outcomeStatus: string;
+  notes: string;
+  supportingEvidence: string[];
+  updatedAt: string;
+}
+
+export interface OutcomeMeasurementRecord {
+  measurementCode: string;
+  interventionCode?: string;
+  outcomeClassification: string;
+  reviewerAssessment: string;
+  preOperationalSnapshot: Record<string, number | string | null>;
+  postOperationalSnapshot: Record<string, number | string | null>;
+  preWellnessSnapshot?: Record<string, number | string | null>;
+  postWellnessSnapshot?: Record<string, number | string | null>;
+  causalCaveat: string;
+  measuredAt: string;
+}
+
 export interface AuthenticatedUser {
   id: string;
   username: string;
@@ -358,8 +389,8 @@ export const sakshamApi = {
     return apiFetch(`/human-review/cases/${encodeURIComponent(caseCode)}/decisions`);
   },
 
-  async fetchInterventions(): Promise<Array<Record<string, unknown>>> {
-    return apiFetch("/interventions");
+  async fetchInterventions(): Promise<InterventionRecord[]> {
+    return apiFetch<InterventionRecord[]>("/interventions");
   },
 
   async createIntervention(payload: {
@@ -371,15 +402,15 @@ export const sakshamApi = {
     targetFollowUpDate: string;
     notes?: string;
     supportingEvidence?: string[];
-  }): Promise<Record<string, unknown>> {
-    return apiFetch("/interventions", {
+  }): Promise<InterventionRecord> {
+    return apiFetch<InterventionRecord>("/interventions", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
-  async approveIntervention(interventionCode: string): Promise<Record<string, unknown>> {
-    return apiFetch(`/interventions/${encodeURIComponent(interventionCode)}/approve`, {
+  async approveIntervention(interventionCode: string): Promise<InterventionRecord> {
+    return apiFetch<InterventionRecord>(`/interventions/${encodeURIComponent(interventionCode)}/approve`, {
       method: "POST",
     });
   },
@@ -392,11 +423,20 @@ export const sakshamApi = {
       actualCompletionDate?: string;
       notes?: string;
     }
-  ): Promise<Record<string, unknown>> {
-    return apiFetch(`/interventions/${encodeURIComponent(interventionCode)}/measure-outcome`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+  ): Promise<OutcomeMeasurementRecord> {
+    return apiFetch<OutcomeMeasurementRecord>(
+      `/interventions/${encodeURIComponent(interventionCode)}/measure-outcome`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async fetchInterventionOutcomes(interventionCode: string): Promise<OutcomeMeasurementRecord[]> {
+    return apiFetch<OutcomeMeasurementRecord[]>(
+      `/interventions/${encodeURIComponent(interventionCode)}/outcomes`
+    );
   },
 
   async fetchConsentRecords(): Promise<ConsentRecord[]> {

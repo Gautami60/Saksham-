@@ -1,16 +1,16 @@
 "use client";
 
 import React, { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Lock, WifiOff } from "lucide-react";
-import { BrandEmblem } from "@/components/BrandEmblem";
+import { AlertCircle, ArrowLeft, CheckCircle2, Lock, WifiOff } from "lucide-react";
+import { BrandEmblem, BrandWordmark } from "@/components/BrandEmblem";
 import { useSakshamSession } from "@/hooks/useSakshamSession";
 import { ROLE_METADATA } from "@/lib/roles";
 import { ApiError } from "@/services/apiClient";
 
 function getSafeNextPath(rawNext: string | null): string | null {
   if (!rawNext) return null;
-  // Allow only relative same-origin paths (block open redirects like //evil.com or https://...)
   if (!rawNext.startsWith("/") || rawNext.startsWith("//") || rawNext.includes("\\")) {
     return null;
   }
@@ -95,82 +95,133 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080B08] text-[#F1F2E9] bg-tactical-grid flex items-center justify-center p-4">
-      <div className="w-full max-w-md panel-elevated rounded-2xl p-6 sm:p-8 border border-[rgba(180,212,119,0.28)] space-y-6">
-        <div className="flex flex-col items-center text-center space-y-3">
-          <BrandEmblem size={48} animated />
-          <div>
-            <h1 className="font-display text-2xl font-semibold tracking-[0.14em]">SAKSHAM</h1>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#92998B] mt-1">
-              Authorized Welfare Intelligence Sign-In
-            </p>
+    <div className="min-h-screen bg-[#060908] text-[#ECEEE8] grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Environmental Brand Panel */}
+      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between p-12 border-r border-[rgba(162,184,174,0.14)] bg-radial-vignette">
+        <div className="flex items-center justify-between">
+          <Link href="/" className="focus:outline-none">
+            <BrandWordmark />
+          </Link>
+        </div>
+
+        <div className="max-w-lg space-y-6">
+          <h1 className="font-display text-4xl xl:text-5xl font-semibold leading-[1.06] tracking-tight text-[#ECEEE8]">
+            Verified access to welfare &amp; recovery intelligence.
+          </h1>
+          <p className="text-sm text-[#929D97] leading-relaxed">
+            Sessions are verified server-side using revocable database-backed cookies and role-scoped authorization.
+            Client-side role selection is disabled.
+          </p>
+
+          <div className="space-y-3 pt-2">
+            {[
+              "Detect, explain, review, intervene, and measure",
+              "Opaque SHA-256 hashed session cookies (HttpOnly + CSRF)",
+              "Synthetic demonstration accounts — non-diagnostic scope",
+            ].map((line) => (
+              <div key={line} className="flex items-center gap-2.5 text-sm text-[#929D97]">
+                <CheckCircle2 className="w-4 h-4 text-[#8EC97A] shrink-0" />
+                <span>{line}</span>
+              </div>
+            ))}
           </div>
         </div>
 
-        {!isOnline && (
-          <div className="rounded-lg p-3 bg-[#D69B48]/15 border border-[#D69B48]/40 text-xs text-[#D69B48] flex items-start gap-2">
-            <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>You are currently offline. Sign-in requires network connectivity to verify your session.</span>
-          </div>
-        )}
+        <div className="text-xs text-[#5D6963]">
+          Prototype / controlled pilot preparation · Local demo authentication provider
+        </div>
+      </div>
 
-        {isOnline && !gatewayLive && !authLoading && (
-          <div className="rounded-lg p-3 bg-[#D69B48]/15 border border-[#D69B48]/40 text-xs text-[#D69B48] flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>Backend API is unreachable. Ensure the FastAPI server and PostgreSQL are running.</span>
-          </div>
-        )}
-
-        {errorMessage && (
-          <div className="rounded-lg p-3 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57] flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="login-username" className="font-mono text-[10px] uppercase tracking-wider text-[#92998B] block">
-              Username
-            </label>
-            <input
-              id="login-username"
-              type="text"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="e.g. wo.alpha"
-              className="w-full rounded-lg bg-[#101510] border border-[rgba(180,195,155,0.2)] px-3.5 py-2.5 text-sm text-[#F1F2E9] focus:outline-none focus:border-[#B4D477]"
-            />
+      {/* Right Sign-In Panel */}
+      <div className="lg:col-span-6 xl:col-span-5 flex flex-col justify-center items-center p-6 sm:p-10 bg-tactical-grid">
+        <div className="w-full max-w-md space-y-7">
+          <div className="flex items-center justify-between">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-sm text-[#929D97] hover:text-[#ECEEE8] transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to overview
+            </Link>
+            <div className="lg:hidden">
+              <BrandEmblem size={26} />
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="login-password" className="font-mono text-[10px] uppercase tracking-wider text-[#92998B] block">
-              Password
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter account password"
-              className="w-full rounded-lg bg-[#101510] border border-[rgba(180,195,155,0.2)] px-3.5 py-2.5 text-sm text-[#F1F2E9] focus:outline-none focus:border-[#B4D477]"
-            />
+          <div className="space-y-2">
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#ECEEE8]">Sign in to SAKSHAM</h2>
+            <p className="text-sm text-[#929D97]">
+              Enter your assigned synthetic demonstration account credentials.
+            </p>
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting || !isOnline}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#B4D477] hover:bg-[#c5e28d] disabled:opacity-50 text-[#080B08] font-display font-semibold text-sm cursor-pointer"
+          {!isOnline && (
+            <div className="rounded-[4px] p-3.5 bg-[#C78D4A]/10 border border-[#C78D4A]/35 text-xs text-[#C78D4A] flex items-start gap-2.5">
+              <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>You are currently offline. Sign-in requires network connectivity to verify your session.</span>
+            </div>
+          )}
+
+          {isOnline && !gatewayLive && !authLoading && (
+            <div className="rounded-[4px] p-3.5 bg-[#C78D4A]/10 border border-[#C78D4A]/35 text-xs text-[#C78D4A] flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>Backend API is unreachable. Ensure the FastAPI server and PostgreSQL are running.</span>
+            </div>
+          )}
+
+          {errorMessage && (
+            <div className="rounded-[4px] p-3.5 bg-[#C85F54]/10 border border-[#C85F54]/35 text-xs text-[#C85F54] flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-4 bg-[#0B100F] border border-[rgba(162,184,174,0.16)] rounded-md p-6"
           >
-            <Lock className="w-4 h-4" />
-            {submitting ? "Verifying Session..." : "Sign In"}
-          </button>
-        </form>
+            <div className="space-y-1.5">
+              <label htmlFor="login-username" className="text-xs font-medium text-[#929D97] block">
+                Username
+              </label>
+              <input
+                id="login-username"
+                type="text"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="e.g. wo.alpha"
+                className="w-full rounded-[4px] bg-[#080C0B] border border-[rgba(162,184,174,0.22)] px-3.5 py-2.5 text-sm text-[#ECEEE8] placeholder:text-[#5D6963] focus:outline-none focus:border-[#7EB899] transition-colors"
+              />
+            </div>
 
-        <div className="text-[11px] font-mono text-[#92998B] text-center border-t border-[rgba(180,195,155,0.12)] pt-4">
-          Exhibition environment · Credentials verified server-side via revocable HttpOnly sessions.
+            <div className="space-y-1.5">
+              <label htmlFor="login-password" className="text-xs font-medium text-[#929D97] block">
+                Password
+              </label>
+              <input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter account password"
+                className="w-full rounded-[4px] bg-[#080C0B] border border-[rgba(162,184,174,0.22)] px-3.5 py-2.5 text-sm text-[#ECEEE8] placeholder:text-[#5D6963] focus:outline-none focus:border-[#7EB899] transition-colors"
+              />
+            </div>
+
+            <button type="submit" disabled={submitting || !isOnline} className="btn-primary w-full mt-2">
+              <Lock className="w-4 h-4" />
+              {submitting ? "Verifying session..." : "Sign in"}
+            </button>
+          </form>
+
+          <div className="text-xs text-[#5D6963] text-center">
+            Need offline field entry?{" "}
+            <Link href="/mobile" className="text-[#7EB899] hover:underline">
+              Open field view
+            </Link>
+          </div>
         </div>
       </div>
     </div>
@@ -181,8 +232,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#080B08] text-[#F1F2E9] flex items-center justify-center">
-          <BrandEmblem size={42} animated />
+        <div className="min-h-screen bg-[#060908] text-[#ECEEE8] flex items-center justify-center">
+          <BrandEmblem size={32} />
         </div>
       }
     >

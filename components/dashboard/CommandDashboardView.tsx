@@ -94,10 +94,10 @@ export function CommandDashboardView() {
   }, [selectedCohort, timeRange]);
 
   const fatigueDistribution = [
-    { state: "Baseline", count: 58, color: "#8B9B62" },
-    { state: "Watch", count: 26, color: "#C2B99B" },
-    { state: "Elevated", count: 12, color: "#D69B48" },
-    { state: "Priority Review", count: 4, color: "#D76B57" },
+    { state: "Baseline", count: 58, color: "#42c9d8" },
+    { state: "Watch", count: 26, color: "#94a3b8" },
+    { state: "Elevated", count: 12, color: "#e88b3a" },
+    { state: "Priority Review", count: 4, color: "#d94b43" },
   ];
 
   const overviewCards = [
@@ -106,28 +106,28 @@ export function CommandDashboardView() {
       value: summaryLoading ? "…" : summary ? String(summary.personnelCount) : "Unavailable",
       sub: summary ? `${summary.cohortsAboveThreshold} cohorts (n ≥ ${summary.minCohortAggregationSize})` : "API unavailable",
       icon: Users,
-      accent: "text-[#B4D477]",
+      accent: "text-[#38b87c]",
     },
     {
       title: "Duty Records (DB)",
       value: summaryLoading ? "…" : summary ? String(summary.dutyRecordCount) : "Unavailable",
       sub: summary ? `State: ${summary.dutyFieldState}` : "Live operational table",
       icon: Activity,
-      accent: "text-[#C2B99B]",
+      accent: "text-[#94a3b8]",
     },
     {
       title: "Latest Coverage Date",
       value: summaryLoading ? "…" : summary?.dutyCoverageEnd ?? "No Data",
       sub: summary ? "Most recent duty entry" : "Awaiting ingestion",
       icon: ShieldAlert,
-      accent: "text-[#D69B48]",
+      accent: "text-[#e88b3a]",
     },
     {
       title: "Data Availability",
       value: summaryLoading ? "…" : summary?.dutyFieldState ?? "Unavailable",
       sub: summary ? `Updated ${summary.calculatedAt.slice(11, 19)} UTC` : "Not connected",
       icon: TrendingUp,
-      accent: summary?.dutyFieldState === "Observed" ? "text-[#B4D477]" : "text-[#D69B48]",
+      accent: summary?.dutyFieldState === "Observed" ? "text-[#38b87c]" : "text-[#e88b3a]",
     },
     {
       title: "Pending Human Reviews",
@@ -140,7 +140,7 @@ export function CommandDashboardView() {
             : "Unavailable",
       sub: isRedacted ? "Welfare Officer scope only" : "Assigned queue (live)",
       icon: ClipboardCheck,
-      accent: isRedacted ? "text-[#92998B]" : "text-[#D69B48]",
+      accent: isRedacted ? "text-[#7f8b96]" : "text-[#e88b3a]",
     },
     {
       title: "Active Interventions",
@@ -153,7 +153,7 @@ export function CommandDashboardView() {
             : "Unavailable",
       sub: isRedacted ? "Welfare Officer scope only" : "Pending / Approved / Active",
       icon: CheckCircle2,
-      accent: isRedacted ? "text-[#92998B]" : "text-[#B4D477]",
+      accent: isRedacted ? "text-[#7f8b96]" : "text-[#38b87c]",
     },
     {
       title: "Duty Completeness",
@@ -164,7 +164,7 @@ export function CommandDashboardView() {
           : "Insufficient",
       sub: summary ? "Live calculated metric" : "API unavailable",
       icon: DatabaseZap,
-      accent: "text-[#8B9B62]",
+      accent: "text-[#42c9d8]",
     },
     {
       title: "Aggregate Cohorts",
@@ -173,7 +173,7 @@ export function CommandDashboardView() {
         ? `Threshold n ≥ ${summary.minCohortAggregationSize}`
         : "Privacy safeguard",
       icon: Filter,
-      accent: "text-[#B4D477]",
+      accent: "text-[#38b87c]",
     },
   ];
 
@@ -182,20 +182,20 @@ export function CommandDashboardView() {
   return (
     <div className="space-y-6">
       {summaryError && (
-        <div className="rounded-xl p-3.5 bg-[#D76B57]/15 border border-[#D76B57]/40 text-xs text-[#D76B57]">
+        <div className="rounded-xl p-3.5 bg-[#d94b43]/15 border border-[#d94b43]/40 text-xs text-[#d94b43]">
           Dashboard summary unavailable: {summaryError}
         </div>
       )}
       {/* Synthetic & Privacy Boundary Banner */}
-      <div className="panel-elevated rounded-xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 border border-[rgba(180,212,119,0.24)]">
+      <div className="panel-elevated rounded-md p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 border border-[rgba(126,184,153,0.22)]">
         <div className="flex items-center gap-2.5 text-xs">
-          <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#101510] text-[#B4D477] border border-[rgba(180,212,119,0.3)]">
-            SYNTHETIC DEMONSTRATION
+          <span className="font-mono text-[10px] px-2 py-0.5 rounded-[4px] bg-[#080C0B] text-[#7EB899] border border-[rgba(126,184,153,0.3)]">
+            {summary ? "MIXED: LIVE + SYNTHETIC" : summaryError ? "UNAVAILABLE + SYNTHETIC" : "SYNTHETIC DEMONSTRATION"}
           </span>
-          <span className="text-[#F1F2E9]/90">{SYNTHETIC_DISCLAIMER}</span>
+          <span className="text-[#ECEEE8]/90">{SYNTHETIC_DISCLAIMER}</span>
         </div>
         {isCommander && (
-          <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#B4D477]">
+          <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#38b87c]">
             <EyeOff className="w-3.5 h-3.5" />
             <span>COMMAND PRIVACY FIREWALL: INDIVIDUAL SCORES HIDDEN</span>
           </div>
@@ -205,10 +205,10 @@ export function CommandDashboardView() {
       {/* Header + Global Dashboard Filters */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#F1F2E9]">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#eceae4]">
             {isCommander ? "Leadership Organizational Command View" : "Welfare Intelligence Command Dashboard"}
           </h1>
-          <p className="text-xs sm:text-sm text-[#92998B] mt-1">
+          <p className="text-xs sm:text-sm text-[#7f8b96] mt-1">
             {isCommander
               ? "Aggregated cohort workload, recovery gaps, and psychosocial patterns (minimum n ≥ 15 safeguard)."
               : "Unified operational workload, explainable fatigue trajectories, and pending human review queues."}
@@ -220,7 +220,7 @@ export function CommandDashboardView() {
             value={selectedCohort}
             onChange={(e) => setSelectedCohort(e.target.value)}
             aria-label="Filter cohort"
-            className="px-3 py-1.5 rounded-lg bg-[#101510] border border-[rgba(180,195,155,0.2)] text-xs font-mono text-[#F1F2E9] focus:outline-none focus:border-[#B4D477]"
+            className="px-3 py-1.5 rounded-lg bg-[#0a121a] border border-[rgba(236,234,228,0.2)] text-xs font-mono text-[#eceae4] focus:outline-none focus:border-[#38b87c]"
           >
             <option value="ALL">All Cohorts (Synthetic)</option>
             <option value="Sector North — Coy B">Sector North — Coy B</option>
@@ -228,7 +228,7 @@ export function CommandDashboardView() {
             <option value="Sector Central — Coy A">Sector Central — Coy A</option>
           </select>
 
-          <div className="inline-flex rounded-lg bg-[#101510] p-0.5 border border-[rgba(180,195,155,0.2)]">
+          <div className="inline-flex rounded-lg bg-[#0a121a] p-0.5 border border-[rgba(236,234,228,0.2)]">
             {(["7D", "30D", "90D"] as const).map((r) => (
               <button
                 key={r}
@@ -236,7 +236,7 @@ export function CommandDashboardView() {
                 onClick={() => setTimeRange(r)}
                 className={cn(
                   "px-2.5 py-1 rounded-md font-mono text-[11px] transition-colors cursor-pointer",
-                  timeRange === r ? "bg-[#65744A] text-[#080B08] font-medium" : "text-[#92998B] hover:text-[#F1F2E9]"
+                  timeRange === r ? "bg-[#38b87c] text-[#05080d] font-medium" : "text-[#7f8b96] hover:text-[#eceae4]"
                 )}
               >
                 {r}
@@ -251,13 +251,13 @@ export function CommandDashboardView() {
         {overviewCards.map((card) => {
           const Icon = card.icon;
           return (
-            <div key={card.title} className="panel-surface rounded-xl p-4 hover:border-[rgba(180,212,119,0.3)] transition-colors">
+            <div key={card.title} className="panel-surface rounded-xl p-4 hover:border-[rgba(56,184,124,0.3)] transition-colors">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#92998B]">{card.title}</span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7f8b96]">{card.title}</span>
                 <Icon className={cn("w-4 h-4", card.accent)} />
               </div>
               <div className={cn("font-display text-2xl font-semibold mt-2", card.accent)}>{card.value}</div>
-              <div className="text-[11px] text-[#92998B] mt-1">{card.sub}</div>
+              <div className="text-[11px] text-[#7f8b96] mt-1">{card.sub}</div>
             </div>
           );
         })}
@@ -268,10 +268,13 @@ export function CommandDashboardView() {
         <div className="lg:col-span-7 panel-surface rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-base font-semibold">Operational Workload Trend</h2>
-              <p className="text-xs text-[#92998B]">Day duty, night watch hours &amp; rest opportunity ({timeRange})</p>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-base font-semibold">Operational Workload Trend</h2>
+                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#141e29] text-[#94a3b8] border border-[rgba(236,234,228,0.2)]">SYNTHETIC</span>
+              </div>
+              <p className="text-xs text-[#7f8b96]">Demo visualization — day duty, night watch hours &amp; rest opportunity ({timeRange})</p>
             </div>
-            <Link href="/modules/operational-load" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+            <Link href="/modules/operational-load" className="font-mono text-[10px] text-[#38b87c] hover:underline">
               Open Module →
             </Link>
           </div>
@@ -281,10 +284,13 @@ export function CommandDashboardView() {
         <div className="lg:col-span-5 panel-surface rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-base font-semibold">Fatigue-State Distribution</h2>
-              <p className="text-xs text-[#92998B]">Categorical states (no single universal stress score)</p>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-base font-semibold">Fatigue-State Distribution</h2>
+                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#141e29] text-[#94a3b8] border border-[rgba(236,234,228,0.2)]">SYNTHETIC</span>
+              </div>
+              <p className="text-xs text-[#7f8b96]">Demo categorical breakdown (no single universal stress score)</p>
             </div>
-            <Link href="/modules/fatigue-risk" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+            <Link href="/modules/fatigue-risk" className="font-mono text-[10px] text-[#38b87c] hover:underline">
               Open Module →
             </Link>
           </div>
@@ -297,10 +303,13 @@ export function CommandDashboardView() {
         <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-base font-semibold">Recovery Trajectory &amp; Debt Index</h2>
-              <p className="text-[11px] text-[#C2B99B]">{RECOVERY_DEBT_NOTICE}</p>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-base font-semibold">Recovery Trajectory &amp; Debt Index</h2>
+                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#141e29] text-[#94a3b8] border border-[rgba(236,234,228,0.2)]">SYNTHETIC</span>
+              </div>
+              <p className="text-[11px] text-[#94a3b8]">{RECOVERY_DEBT_NOTICE}</p>
             </div>
-            <Link href="/modules/recovery-trajectory" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+            <Link href="/modules/recovery-trajectory" className="font-mono text-[10px] text-[#38b87c] hover:underline">
               Details →
             </Link>
           </div>
@@ -309,8 +318,11 @@ export function CommandDashboardView() {
 
         <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
           <div>
-            <h2 className="font-display text-base font-semibold">Duty &amp; Rest Pattern Comparison</h2>
-            <p className="text-xs text-[#92998B]">Weekly shift allocation vs uninterrupted recovery blocks</p>
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-base font-semibold">Duty &amp; Rest Pattern Comparison</h2>
+              <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#141e29] text-[#94a3b8] border border-[rgba(236,234,228,0.2)]">SYNTHETIC</span>
+            </div>
+            <p className="text-xs text-[#7f8b96]">Demo weekly shift allocation vs uninterrupted recovery blocks</p>
           </div>
           <DutyRestPatternChart data={filteredTrend} />
         </div>
@@ -320,12 +332,24 @@ export function CommandDashboardView() {
       <div className="panel-surface rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-base font-semibold">Cohort-Level Psychosocial-Risk Heatmap</h2>
-            <p className="text-xs text-[#92998B]">
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-base font-semibold">Cohort-Level Psychosocial-Risk Heatmap</h2>
+              <span
+                className={cn(
+                  "font-mono text-[9px] px-1.5 py-0.5 rounded border",
+                  liveCohorts
+                    ? "bg-[#42c9d8]/15 text-[#38b87c] border-[#42c9d8]/40"
+                    : "bg-[#141e29] text-[#94a3b8] border-[rgba(236,234,228,0.2)]"
+                )}
+              >
+                {liveCohorts ? "LIVE" : "SYNTHETIC"}
+              </span>
+            </div>
+            <p className="text-xs text-[#7f8b96]">
               Aggregated organizational indicators across cohorts with n ≥ 15 re-identification threshold.
             </p>
           </div>
-          <Link href="/modules/organizational-risk" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+          <Link href="/modules/organizational-risk" className="font-mono text-[10px] text-[#38b87c] hover:underline">
             Full Cohort Intelligence →
           </Link>
         </div>
@@ -333,7 +357,7 @@ export function CommandDashboardView() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[rgba(180,195,155,0.16)] font-mono text-[10px] uppercase text-[#92998B]">
+              <tr className="border-b border-[rgba(236,234,228,0.16)] font-mono text-[10px] uppercase text-[#7f8b96]">
                 <th className="py-2.5 pr-4">Unit / Cohort</th>
                 <th className="py-2.5 px-3">Cohort Size</th>
                 <th className="py-2.5 px-3">Night-Duty Density</th>
@@ -343,29 +367,29 @@ export function CommandDashboardView() {
                 <th className="py-2.5 pl-3">Intervention Adoption</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[rgba(180,195,155,0.1)]">
+            <tbody className="divide-y divide-[rgba(236,234,228,0.1)]">
               {displayedCohorts.map((row) => (
-                <tr key={row.cohortId} className="hover:bg-[#171E17]/70">
-                  <td className="py-3 pr-4 font-medium text-[#F1F2E9]">{row.cohortName}</td>
-                  <td className="py-3 px-3 font-mono text-[#C2B99B]">n = {row.sampleSize}</td>
+                <tr key={row.cohortId} className="hover:bg-[#0e151d]/70">
+                  <td className="py-3 pr-4 font-medium text-[#eceae4]">{row.cohortName}</td>
+                  <td className="py-3 px-3 font-mono text-[#94a3b8]">n = {row.sampleSize}</td>
                   <td className="py-3 px-3">
                     <span
                       className={cn(
                         "font-mono text-[10px] px-2 py-0.5 rounded border",
                         row.nightDutyConcentration === "High"
-                          ? "bg-[#D76B57]/15 text-[#D76B57] border-[#D76B57]/40"
+                          ? "bg-[#d94b43]/15 text-[#d94b43] border-[#d94b43]/40"
                           : row.nightDutyConcentration === "Elevated"
-                            ? "bg-[#D69B48]/15 text-[#D69B48] border-[#D69B48]/40"
-                            : "bg-[#8B9B62]/15 text-[#B4D477] border-[#8B9B62]/40"
+                            ? "bg-[#e88b3a]/15 text-[#e88b3a] border-[#e88b3a]/40"
+                            : "bg-[#42c9d8]/15 text-[#38b87c] border-[#42c9d8]/40"
                       )}
                     >
                       {row.nightDutyConcentration}
                     </span>
                   </td>
-                  <td className="py-3 px-3 font-mono text-[#F1F2E9]">{row.recoveryGapScore}/100</td>
-                  <td className="py-3 px-3 font-mono text-[#C2B99B]">{row.workloadPressure}</td>
-                  <td className="py-3 px-3 font-mono text-[#92998B]">{row.trainingCycleStrain}</td>
-                  <td className="py-3 pl-3 font-mono text-[#B4D477]">{row.interventionAdoptionPct}%</td>
+                  <td className="py-3 px-3 font-mono text-[#eceae4]">{row.recoveryGapScore}/100</td>
+                  <td className="py-3 px-3 font-mono text-[#94a3b8]">{row.workloadPressure}</td>
+                  <td className="py-3 px-3 font-mono text-[#7f8b96]">{row.trainingCycleStrain}</td>
+                  <td className="py-3 pl-3 font-mono text-[#38b87c]">{row.interventionAdoptionPct}%</td>
                 </tr>
               ))}
             </tbody>
@@ -378,10 +402,13 @@ export function CommandDashboardView() {
         <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-base font-semibold">Intervention Outcome Trends</h2>
-              <p className="text-xs text-[#92998B]">Levels 0–4 pathway adoption vs post-action recovery gains</p>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-base font-semibold">Intervention Outcome Trends</h2>
+                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#141e29] text-[#94a3b8] border border-[rgba(236,234,228,0.2)]">SYNTHETIC</span>
+              </div>
+              <p className="text-xs text-[#7f8b96]">Demo Levels 0–4 pathway adoption vs post-action recovery gains</p>
             </div>
-            <Link href="/modules/intervention-intelligence" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+            <Link href="/modules/intervention-intelligence" className="font-mono text-[10px] text-[#38b87c] hover:underline">
               5-Level Matrix →
             </Link>
           </div>
@@ -391,10 +418,13 @@ export function CommandDashboardView() {
         <div className="lg:col-span-6 panel-surface rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-base font-semibold">Data Completeness by Source</h2>
-              <p className="text-xs text-[#92998B]">Signal quality &amp; optional P1 wearable separation</p>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-base font-semibold">Data Completeness by Source</h2>
+                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#141e29] text-[#94a3b8] border border-[rgba(236,234,228,0.2)]">SYNTHETIC</span>
+              </div>
+              <p className="text-xs text-[#7f8b96]">Demo signal quality &amp; optional P1 wearable separation</p>
             </div>
-            <Link href="/modules/data-quality" className="font-mono text-[10px] text-[#B4D477] hover:underline">
+            <Link href="/modules/data-quality" className="font-mono text-[10px] text-[#38b87c] hover:underline">
               Quality Monitor →
             </Link>
           </div>
@@ -408,13 +438,13 @@ export function CommandDashboardView() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-display text-base font-semibold">Authorized Welfare Review Queue</h2>
-              <p className="text-xs text-[#92998B]">
-                AI recommends; an authorized Welfare Officer reviews evidence and records the final decision.
+              <p className="text-xs text-[#7f8b96]">
+                Rules engine recommends; an authorized Welfare Officer reviews evidence and records the final decision.
               </p>
             </div>
             <Link
               href="/modules/human-review"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#65744A] text-[#080B08] text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#38b87c] text-[#05080d] text-xs font-medium"
             >
               Open Case Workspace
               <ArrowRight className="w-3.5 h-3.5" />
@@ -426,10 +456,10 @@ export function CommandDashboardView() {
               <Link
                 key={p.pseudonymId}
                 href={`/modules/personnel-profile?id=${encodeURIComponent(p.pseudonymId)}`}
-                className="bg-[#171E17] hover:bg-[#1D251D] rounded-lg p-4 border border-[rgba(180,195,155,0.14)] space-y-2 transition-colors"
+                className="bg-[#0e151d] hover:bg-[#141e29] rounded-lg p-4 border border-[rgba(236,234,228,0.14)] space-y-2 transition-colors"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-[#F1F2E9]">{p.pseudonymId}</span>
+                  <span className="font-mono text-xs text-[#eceae4]">{p.pseudonymId}</span>
                   <span
                     className={cn(
                       "font-mono text-[10px] px-2 py-0.5 rounded border",
@@ -439,8 +469,8 @@ export function CommandDashboardView() {
                     {p.welfareOutput.currentState}
                   </span>
                 </div>
-                <div className="text-xs text-[#92998B]">{p.unitCohort}</div>
-                <div className="font-mono text-[10px] text-[#C2B99B]">
+                <div className="text-xs text-[#7f8b96]">{p.unitCohort}</div>
+                <div className="font-mono text-[10px] text-[#94a3b8]">
                   Completeness: {p.welfareOutput.evidenceCompleteness}% · {p.welfareOutput.humanReviewStatus}
                 </div>
               </Link>
@@ -448,17 +478,17 @@ export function CommandDashboardView() {
           </div>
         </div>
       ) : (
-        <div className="panel-surface rounded-xl p-5 flex items-center justify-between gap-4 border border-[rgba(180,212,119,0.24)]">
+        <div className="panel-surface rounded-xl p-5 flex items-center justify-between gap-4 border border-[rgba(56,184,124,0.24)]">
           <div className="space-y-1">
-            <div className="font-mono text-xs text-[#B4D477] uppercase">Aggregate Leadership Policy Active</div>
-            <p className="text-xs sm:text-sm text-[#92998B]">
+            <div className="font-mono text-xs text-[#38b87c] uppercase">Aggregate Leadership Policy Active</div>
+            <p className="text-xs sm:text-sm text-[#7f8b96]">
               Individual personnel profiles, voluntary wellness entries, and case notes are masked for the Commander role
               to preserve personnel trust and prevent punitive misuse.
             </p>
           </div>
           <Link
             href="/modules/organizational-risk"
-            className="shrink-0 px-4 py-2 rounded-lg bg-[#1D251D] border border-[#B4D477]/40 text-xs font-mono text-[#F1F2E9]"
+            className="shrink-0 px-4 py-2 rounded-lg bg-[#141e29] border border-[#38b87c]/40 text-xs font-mono text-[#eceae4]"
           >
             Inspect Cohort Risk
           </Link>

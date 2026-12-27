@@ -1,0 +1,122 @@
+/* SAKSHAM — Authenticated Workspace Theme (Strictly scoped to .saksham-workspace) */
+
+.saksham-workspace {
+  --ws-bg-void: #05080d;
+  --ws-bg-ridge: #0a121a;
+  --ws-bg-atmos: #11202c;
+  --ws-glass: rgba(14, 21, 29, 0.72);
+  --ws-glass-elevated: rgba(11, 17, 24, 0.88);
+  --ws-glass-hover: rgba(20, 30, 41, 0.82);
+  --ws-border: rgba(236, 234, 228, 0.12);
+  --ws-border-strong: rgba(236, 234, 228, 0.22);
+  --ws-specular: rgba(255, 255, 255, 0.06);
+  --ws-radius-card: 8px;
+  --ws-radius-control: 6px;
+  --ws-radius-pill: 999px;
+
+  --ws-ink: #eceae4;
+  --ws-ink-soft: rgba(236, 234, 228, 0.72);
+  --ws-dim: #7f8b96;
+
+  --ws-calm: #38b87c;
+  --ws-optic: #42c9d8;
+  --ws-watch: #e88b3a;
+  --ws-alert: #d94b43;
+
+  --font-display: var(--ws-font-serif), "Playfair Display", Georgia, serif;
+  --font-sans: var(--ws-font-sans), Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--ws-font-mono), "IBM Plex Mono", ui-monospace, monospace;
+
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--ws-bg-void);
+  background-image:
+    radial-gradient(ellipse 75% 55% at 52% -8%, rgba(17, 38, 54, 0.55) 0%, rgba(10, 18, 26, 0.28) 48%, rgba(5, 8, 13, 0) 100%),
+    radial-gradient(rgba(236, 234, 228, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px;
+  color: var(--ws-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.saksham-workspace h1,
+.saksham-workspace .ws-serif {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
+.saksham-workspace .font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.saksham-workspace .panel-surface {
+  background: var(--ws-glass);
+  border: 1px solid var(--ws-border);
+  border-radius: var(--ws-radius-card);
+  box-shadow: inset 0 1px 0 var(--ws-specular);
+  backdrop-filter: blur(10px);
+}
+
+.saksham-workspace .panel-elevated {
+  background: var(--ws-glass-elevated);
+  border: 1px solid var(--ws-border-strong);
+  border-radius: var(--ws-radius-card);
+  box-shadow: inset 0 1px 0 var(--ws-specular), 0 18px 42px -24px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+.saksham-workspace *:focus-visible {
+  outline: 1px solid var(--ws-optic);
+  outline-offset: 2px;
+}
+
+/* Wordmark matching onboarding serif contrast */
+.saksham-workspace .ws-wordmark {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: var(--ws-ink);
+}
+
+.saksham-workspace .ws-wordmark em {
+  font-style: normal;
+  color: var(--ws-calm);
+}
+
+/* Active sidebar edge trace */
+.saksham-workspace .ws-nav-active {
+  background: rgba(56, 184, 124, 0.09);
+  border: 1px solid rgba(56, 184, 124, 0.3);
+  color: var(--ws-ink);
+  box-shadow: inset 2px 0 0 #38b87c;
+}
+
+/* Slim workspace scrollbars */
+.saksham-workspace ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.saksham-workspace ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.saksham-workspace ::-webkit-scrollbar-thumb {
+  background: rgba(236, 234, 228, 0.14);
+  border-radius: 999px;
+}
+
+.saksham-workspace ::-webkit-scrollbar-thumb:hover {
+  background: rgba(236, 234, 228, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saksham-workspace *,
+  .saksham-workspace *::before,
+  .saksham-workspace *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
