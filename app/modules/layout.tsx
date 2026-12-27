@@ -1,11 +1,4 @@
-import { Playfair_Display, Inter, IBM_Plex_Mono } from "next/font/google";
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--ws-font-serif",
-  display: "swap",
-});
+import { Inter, IBM_Plex_Mono } from "next/font/google";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -23,7 +16,7 @@ const ibmMono = IBM_Plex_Mono({
 
 export default function ModulesLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${playfair.variable} ${inter.variable} ${ibmMono.variable}`}>
+    <div className={`${inter.variable} ${ibmMono.variable}`}>
       {children}
     </div>
   );
